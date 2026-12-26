@@ -68,10 +68,12 @@ export default function Editor({ template }) {
   const [expanded, setExpanded] = useState(false);
   const [phone, setPhone] = useState(false);
   const { values, past, future } = state;
-  const page = template.layout === 'edition';
+  const collection = template.layout === 'collection';
+  const page = collection || template.layout === 'edition';
+  const tabs = collection ? PAGE_TABS.map(([id,label])=>[id,id==='art'?'Photos':label]) : page ? PAGE_TABS : TABS;
   const words = Object.keys(template.text).filter(k => !page || SECTIONS.includes(k) === (tab === 'sections'));
-  const groups = page ? [[tab === 'art' ? 'Illustration and motion' : 'Page style',
-    template.controls.filter(c => ART.includes(c.key) === (tab === 'art'))]] : groupsFor(tab, template.controls);
+  const groups = page ? [[tab === 'art' ? (collection ? 'Photos and motion' : 'Illustration and motion') : 'Page style',
+    template.controls.filter(c => (collection ? c.key.startsWith('photo') || ['focus','zoom','speed'].includes(c.key) : ART.includes(c.key)) === (tab === 'art'))]] : groupsFor(tab, template.controls);
   const writing = tab === 'text' || tab === 'sections';
   const defaults = defaultsFor(template);
 
@@ -120,7 +122,7 @@ export default function Editor({ template }) {
           </div>}
         </div>
         <div className="tabs">
-          {(page ? PAGE_TABS : TABS).filter(([id]) => template.layout !== 'auth' || id !== 'scene').map(([id, label]) => (
+          {tabs.filter(([id]) => template.layout !== 'auth' || id !== 'scene').map(([id, label]) => (
             <button type="button" key={id} aria-pressed={tab === id} onClick={() => setTab(id)}>{label}</button>
           ))}
         </div>
@@ -131,6 +133,7 @@ export default function Editor({ template }) {
               {['body','items','story'].includes(key)
                 ? <textarea rows="4" value={values[key]} onChange={(e) => change(key, e.target.value)} />
                 : <input type="text" value={values[key]} onChange={(e) => change(key, e.target.value)} />}
+              {collection && key === 'items' && <small>Use Name / Details for each card. Separate cards with |.</small>}
               {key === 'nav' && <small>Separate items with commas.</small>}
             </label>
           ))}</fieldset> : groups.map(([title, list]) => (
