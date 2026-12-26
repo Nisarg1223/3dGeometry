@@ -277,9 +277,9 @@
 }
 
 .iris-scroll[data-model='solenne'] .iris-copy h1 {
-  font-family: Georgia,serif;
+  font-family: Georgia, serif;
   font-style: italic;
-  letter-spacing: -.05em;
+  letter-spacing: -0.05em;
 }
 .iris-scroll[data-model='pulsepad'] .iris-frame i {
   border-radius: 18%;
@@ -290,11 +290,18 @@
   font-style: italic;
 }
 .iris-scroll[data-model='vela'] .iris-frame {
-  background-image: radial-gradient(ellipse at 72% 46%,#264c8e55,transparent 66%),
-    radial-gradient(#ffffff50 .7px,transparent 1px),radial-gradient(#ffffff2a .8px,transparent 1px);
-  background-size:auto, 79px 107px, 113px 67px;
+  background-image:
+    radial-gradient(ellipse at 72% 46%, #264c8e55, transparent 66%),
+    radial-gradient(#ffffff50 0.7px, transparent 1px), radial-gradient(#ffffff2a 0.8px, transparent 1px);
+  background-size:
+    auto,
+    79px 107px,
+    113px 67px;
 }
-.iris-scroll[data-model='gimbal'] .iris-frame i {transform:skewX(-25deg);box-shadow:.24em .12em var(--type)}
+.iris-scroll[data-model='gimbal'] .iris-frame i {
+  transform: skewX(-25deg);
+  box-shadow: 0.24em 0.12em var(--type);
+}
 .iris-scroll[data-model] .iris-stage.schematic:after {
   content: '3D preview requires WebGL 2';
   background: none;
@@ -303,4 +310,312 @@
   aspect-ratio: auto;
   font: 13px/1.5 monospace;
   text-align: center;
+}
+
+/* IRIS 01 uses the entire optical axis, including the space behind the copy. */
+.lens-story {
+  --paper: 0%;
+  --base: color-mix(in srgb, white var(--paper), var(--night));
+  --type: color-mix(in srgb, #121212 var(--paper), var(--light));
+  --signal: color-mix(in srgb, #111 var(--paper), var(--accent));
+  --rule: color-mix(in srgb, var(--type) 22%, transparent);
+  --visible: 1;
+  --intro: 1;
+  --height: 0px;
+}
+.lens-story .iris-frame {
+  background: radial-gradient(
+    ellipse 45% 65% at 71% 43%,
+    color-mix(in srgb, var(--glass) calc(16% * var(--intro)), transparent),
+    transparent
+  );
+}
+.lens-story .iris-field {
+  display: flex;
+  position: relative;
+  min-height: 0;
+}
+.lens-story .iris-stage {
+  position: absolute;
+  inset: 0;
+  opacity: var(--visible);
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.lens-story .iris-stage:before {
+  left: 48%;
+  width: 45%;
+  opacity: var(--intro);
+}
+.lens-story .iris-copy {
+  opacity: var(--intro);
+  transform: translateY(calc((var(--intro) - 1) * 36px));
+  transition: none;
+}
+.lens-story [inert] {
+  pointer-events: none;
+}
+.lens-story .iris-frame button {
+  cursor: pointer;
+}
+.lens-story .iris-frame nav {
+  gap: 2.5cqw;
+}
+.lens-map {
+  position: absolute;
+  inset: 0;
+  opacity: var(--diagram, 0);
+}
+.lens-map > small {
+  position: absolute;
+  top: 1.5%;
+  left: 0;
+}
+.lens-story .lens-leader {
+  position: absolute;
+  display: grid;
+  width: 19%;
+  gap: 0.36em;
+  text-align: center;
+  justify-items: center;
+  letter-spacing: 0;
+  font:
+    600 clamp(10px, 1.31cqw, 20px)/1.18 Arial,
+    sans-serif;
+  text-transform: none;
+  transform: translate(-50%, -50%);
+}
+.lens-leader span {
+  opacity: var(--draw, 0);
+  transform: translateY(calc((1 - var(--draw)) * 8px));
+}
+.lens-leader span + span {
+  font-size: 0.87em;
+  font-weight: 400;
+  color: #555;
+}
+.lens-leader u {
+  position: absolute;
+  top: calc(100% + 0.5em);
+  width: 1px;
+  height: 9cqh;
+  background: currentColor;
+  transform-origin: top;
+  transform: scaleY(var(--draw));
+}
+.lens-leader u:after {
+  position: absolute;
+  content: '';
+  bottom: 0;
+  left: -3px;
+  width: 6px;
+  height: 6px;
+  border-right: 1px solid;
+  border-bottom: 1px solid;
+  transform: rotate(45deg);
+}
+.lens-leader:nth-of-type(even) u {
+  top: auto;
+  bottom: calc(100% + 0.5em);
+  transform-origin: bottom;
+  transform: scaleY(calc(-1 * var(--draw))) translateY(100%);
+}
+.lens-leader:hover span:first-child {
+  text-decoration: underline;
+}
+.lens-benefit,
+.lens-caption,
+.lens-aperture {
+  position: absolute;
+  left: 0;
+  max-width: 23%;
+  font:
+    clamp(13px, 1.47cqw, 22px)/1.45 Arial,
+    sans-serif;
+}
+.lens-benefit {
+  left: 50%;
+  top: 50%;
+  width: 47%;
+  max-width: 52ch;
+  text-align: center;
+  transform: translate(-50%, calc(-50% + var(--slide)));
+  opacity: var(--reading, 0);
+  text-shadow: 0 2px 16px #000;
+}
+.lens-story h2 {
+  font:
+    500 min(4cqw, 7cqh)/1 Arial,
+    sans-serif;
+  letter-spacing: -0.056em;
+  margin: 0.28em 0;
+}
+.lens-story .lens-benefit button {
+  margin: 2em auto 0;
+}
+.lens-benefit small,
+.lens-caption small {
+  color: var(--signal);
+}
+.lens-aperture {
+  opacity: var(--iris, 0);
+}
+.lens-caption {
+  opacity: var(--caption, 0);
+}
+.lens-caption button {
+  margin-top: 2em;
+}
+.lens-portrait {
+  position: absolute;
+  left: var(--photo-x);
+  top: var(--photo-y);
+  height: var(--height);
+  aspect-ratio: 555/598;
+  transform: translate(-50%, -50%);
+  opacity: var(--photo, 0);
+  overflow: hidden;
+  clip-path: inset(3.4% 0 0);
+  pointer-events: none;
+}
+.lens-portrait img {
+  display: block;
+  height: 100%;
+  transform-origin: 34% 59.5%;
+  transform: scale(calc(1 + (1 - var(--pull)) * 3));
+}
+.lens-story.lens-vertical .iris-copy {
+  width: 100%;
+  text-align: center;
+  align-self: flex-end;
+  padding-bottom: 4cqh;
+}
+.lens-vertical .iris-copy p {
+  margin: auto;
+  max-width: 85%;
+}
+.lens-vertical .iris-copy button {
+  margin: 2cqh auto 0;
+}
+.lens-vertical .iris-stage:before {
+  display: none;
+}
+.lens-vertical .lens-leader {
+  width: 33%;
+  font-size: clamp(11px, 2.85cqw, 16px);
+}
+.lens-vertical .lens-leader u {
+  width: 7cqw;
+  height: 1px;
+  top: 50%;
+  left: 100%;
+  transform-origin: left;
+  transform: scaleX(var(--draw));
+}
+.lens-vertical .lens-leader u:after {
+  transform: rotate(-45deg);
+  left: auto;
+  right: 0;
+  bottom: -3px;
+}
+.lens-vertical .lens-leader:nth-of-type(even) u {
+  left: 0;
+  transform: scaleX(calc(-1 * var(--draw)));
+}
+.lens-vertical .lens-benefit {
+  width: 88%;
+}
+.lens-vertical h2 {
+  font-size: 7cqw;
+}
+.lens-vertical :is(.lens-aperture, .lens-caption) {
+  max-width: 100%;
+  width: 100%;
+  bottom: 2%;
+  text-align: center;
+}
+.lens-vertical .lens-caption button {
+  margin: 1em auto 0;
+}
+@container (max-width:660px) {
+  .lens-story .iris-frame footer small {
+    max-width: 32%;
+    text-align: right;
+  }
+}
+.lens-shade {
+  position: absolute;
+  inset: 0 -5cqw;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    var(--night) 0%,
+    color-mix(in srgb, var(--night) 93%, transparent) 21%,
+    transparent 56%
+  );
+  opacity: var(--shade, 0);
+}
+.lens-story .lens-benefit {
+  left: 0;
+  top: 50%;
+  text-align: left;
+  width: 29%;
+  transform: translateY(calc(-50% + var(--slide)));
+  text-shadow: none;
+}
+.lens-story .lens-benefit button {
+  margin: 1.5em 0 0;
+}
+.lens-vertical .lens-shade {
+  background: linear-gradient(0deg, var(--night) 14%, transparent 53%);
+}
+.lens-vertical .lens-benefit {
+  top: auto;
+  bottom: 4%;
+  width: 100%;
+  text-align: center;
+  transform: translateY(var(--slide));
+}
+.lens-vertical .lens-benefit button {
+  margin: 1em auto 0;
+}
+.lens-vertical .lens-portrait {
+  max-height: 75%;
+}
+.lens-vertical .lens-leader u {
+  width: 5cqw;
+}
+.lens-story .iris-stage {
+  overflow: hidden;
+}
+.lens-outline {
+  display: none;
+}
+.lens-story .schematic:after {
+  opacity: calc(1 - var(--expand) - var(--shade));
+  transform: translate(calc(var(--intro) * 42%), 0);
+}
+.lens-story .schematic .lens-outline {
+  display: block;
+  position: absolute;
+  width: min(23cqh, 21cqw);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid;
+  box-shadow:
+    inset 0 0 0 0.8cqw var(--base),
+    inset 0 0 0 calc(0.8cqw + 1px) currentColor,
+    1cqw 0 0 -1px var(--base),
+    1cqw 0 currentColor;
+  left: calc(50% + (var(--n) - 2) * 19% * var(--expand));
+  top: 50%;
+  opacity: calc(var(--expand) + var(--shade) * clamp(0, 1 - abs(var(--flight) - var(--n)), 1));
+  transform: translate(-50%, -50%) scaleX(calc(1 - var(--expand) * 0.58))
+    scale(calc(1 + var(--shade) * (3 + (var(--flight) - var(--n)) * 3)));
+}
+.lens-vertical .schematic .lens-outline {
+  left: 50%;
+  top: calc(50% + (var(--n) - 2) * 19% * var(--expand));
+  transform: translate(-50%, -50%) scaleY(calc(1 - var(--expand) * 0.58)) scale(calc(1 + var(--shade) * 3));
 }

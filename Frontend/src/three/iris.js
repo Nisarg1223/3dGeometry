@@ -59,6 +59,9 @@ function glass() {
   });
 }
 
+export function ramp(p, start, end) {
+  return smooth(Math.max(0, Math.min(1, (p - start) / (end - start))));
+}
 export function createLens(host) {
   const canvas = document.createElement('canvas');
   const context = canvas.getContext('webgl2', { alpha: true, antialias: true });
@@ -66,7 +69,7 @@ export function createLens(host) {
   const renderer = new T.WebGLRenderer({ canvas, context, alpha: true, antialias: true });
   host.appendChild(canvas);
   const scene = new T.Scene(),
-    camera = new T.OrthographicCamera(-2, 2, 2, -2, 0.1, 50);
+    camera = new T.PerspectiveCamera(45, 1, 0.025, 90);
   camera.position.z = 12;
   const room = new RoomEnvironment(),
     pmrem = new T.PMREMGenerator(renderer);
@@ -186,7 +189,12 @@ export function createLens(host) {
   }
   aperture(0.68);
   blades.forEach((geometry) => geometry.computeVertexNormals());
-  add(iris, new T.CircleGeometry(0.79, 96), new T.MeshBasicMaterial({ color: 0x020207 }), -0.29);
+  const backing = add(
+    iris,
+    new T.CircleGeometry(0.79, 96),
+    new T.MeshBasicMaterial({ color: 0x020207 }),
+    -0.29,
+  );
   ring(focus, 0.39, 1.14, 0.52, dark, 0.81);
   ring(focus, 0.14, 1.13, 0.055, edge, 0.83);
   ring(focus, 0.61, 1.155, 0.06, edge, 0.82);
@@ -206,49 +214,109 @@ export function createLens(host) {
   add(front, new T.CircleGeometry(0.804, 128), lens, 0.945);
   const rearGlass = glass();
   add(barrel, new T.CircleGeometry(0.74, 96), rearGlass, -0.304);
+  const paper = new T.MeshBasicMaterial({ color: 0xfafaf8 });
+  const ink = new T.LineBasicMaterial({ color: 0x131414 });
+  const outlines = [],
+    surfaces = [];
+  root.traverse((mesh) => {
+    if (
+      !mesh.isMesh ||
+      mesh.isInstancedMesh ||
+      mesh.material.map ||
+      mesh.material.isShaderMaterial ||
+      mesh === backing
+    )
+      return;
+    surfaces.push([mesh, mesh.material]);
+  });
+  for (const [mesh] of surfaces) {
+    const line = new T.LineSegments(new T.EdgesGeometry(mesh.geometry, 24), ink);
+    mesh.add(line);
+    outlines.push(line);
+  }
   return {
     resize(w, h) {
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
       renderer.setSize(w, h, false);
-      const aspect = w / h;
-      camera.left = -aspect;
-      camera.right = aspect;
-      camera.top = 1;
-      camera.bottom = -1;
-      camera.updateProjectionMatrix();
+      camera.aspect = w / h;
     },
     draw(p, v) {
-      const chapter = Math.min(2, Math.floor(p)),
-        t = smooth(p - chapter);
-      const track = (...stops) => T.MathUtils.lerp(stops[chapter], stops[chapter + 1], t);
-      const spread = track(0, 1, 0, 0) * v.separation;
-      const inspect = track(0, 0, 1, 0);
-      const opening = track(0.68, 0.59, v.opening, 0.67);
-      mark.color.set(v.accent);
-      for (const coating of [lens, rearGlass]) coating.uniforms.tint.value.set(v.coating);
-      lens.uniforms.opacity.value = 1 - 0.86 * inspect;
+      const a = camera.aspect,
+        vertical = a < 1.15;
+      const move = ramp(p, 0, 0.9),
+        spread = ramp(p, 0.72, 1.58),
+        align = ramp(p, 2.05, 2.98);
+      const fly = ramp(p, 2.65, 3),
+        inspect = p >= 7.85;
+      const mono = move * (1 - ramp(p, 2.12, 2.95));
+      const spacing = 1.65 + 0.83 * v.separation;
+      const angle = 1.19 * spread * (1 - align);
+      const base = [-1, -0.55, -0.1, 0.39, 0.88];
+      const gap = (1.12 + 0.62 * v.separation) * spread;
       parts.forEach((part, i) => {
-        part.position.z = (i - 2) * spread * 0.73;
+        part.position.z = inspect ? 0 : T.MathUtils.lerp((i - 2) * gap, (i - 2) * spacing - base[i], align);
       });
       root.rotation.set(
-        track(-0.36, 0.23, 0, 0.37),
-        track(-0.64, -1.18, 0, 0.73),
-        track(-0.23, 0.28, 0, -0.18),
+        -0.36 * (1 - move) + (vertical ? -angle : 0),
+        -0.64 * (1 - move) - (vertical ? 0 : angle),
+        -0.23 * (1 - move),
         'YXZ',
       );
-      focus.rotation.z = p * 1.9;
-      iris.rotation.z = inspect * 0.52;
-      aperture(opening);
-      // Fit the projected cylinder throughout the transition, including at
-      // intermediate angles where it is wider than either endpoint.
-      const axis = new T.Vector3(0, 0, 1).applyQuaternion(root.quaternion);
-      const extent = (n) => 1.18 * Math.sqrt(Math.max(0, 1 - n * n)) + (1.18 + 1.46 * spread) * Math.abs(n);
-      const fit = Math.min(camera.right / extent(axis.x), 1 / extent(axis.y));
-      root.scale.setScalar(Math.min(fit * 0.94, Math.min(1, camera.right) * track(0.55, 0.32, 0.77, 0.55)));
+      const scale = Math.min(1, a) * (vertical ? 0.34 : 0.54);
+      const fit = ((vertical ? 1 : a) * 0.79) / (2 * gap + 1.22);
+      const size = T.MathUtils.lerp(scale, Math.min(fit, vertical ? a * 0.205 : 0.397), spread);
+      const pull = ramp(p, 8.84, 10);
+      const frontSize = Math.min(a, 1) * (vertical ? 0.69 : 0.763);
+      const portraitScale = vertical ? Math.min(a * 1.05, 0.78) : Math.min(a * 0.63, 0.99);
+      const target = portraitScale * 0.153;
+      const view = inspect ? T.MathUtils.lerp(frontSize, target, pull) : size;
+      const centerX = vertical ? 0 : a * 0.41;
+      const centerY = vertical ? 0.39 : 0;
+      const x = inspect
+        ? T.MathUtils.lerp(
+            vertical ? 0 : 0.12 * a,
+            vertical ? -0.31 * portraitScale : a * 0.27 - 0.31 * portraitScale,
+            pull,
+          )
+        : centerX * (1 - move);
+      const y = inspect
+        ? T.MathUtils.lerp(vertical ? 0.14 : 0, vertical ? 0.06 : -0.19 * portraitScale, pull)
+        : centerY * (1 - move) - 0.125 * move * (1 - spread);
+      root.position.set(x / view, y / view, 0);
+      // At each integer stop the camera sits just ahead of the next assembly.
+      const segment = Math.max(0, p - 3);
+      const reading = ramp(p, 2.65, 3) * (1 - ramp(p, 7.3, 7.8));
+      camera.setViewOffset(1, 1, vertical ? 0 : -0.131 * reading, vertical ? 0.17 * reading : 0, 1, 1);
+      camera.aspect = a;
+      const distance = Math.floor(segment) + smooth(segment % 1);
+      camera.position.z = inspect ? 18 : T.MathUtils.lerp(30, spacing * (2 - distance) + 1.64, fly);
+      camera.fov =
+        (2 *
+          Math.atan(T.MathUtils.lerp(1 / view, (2 * spacing + 1.64) * 0.54, fly) / camera.position.z) *
+          180) /
+        Math.PI;
+      if (p >= 3) camera.fov = (2 * Math.atan(0.54) * 180) / Math.PI;
+      if (inspect) camera.fov = (2 * Math.atan(1 / (view * 18)) * 180) / Math.PI;
+      camera.updateProjectionMatrix();
+      focus.rotation.z = p * 1.32;
+      aperture(inspect ? T.MathUtils.lerp(0.68, v.opening, ramp(p, 7.85, 8.55)) : 0.68);
+      backing.visible = inspect || p < 0.64;
+      mark.color.set(v.accent);
+      for (const coating of [lens, rearGlass]) {
+        coating.uniforms.tint.value.set(v.coating);
+        coating.uniforms.opacity.value = inspect ? 0.105 : 1 - ramp(p, 0.36, 1.1);
+      }
+      for (const [mesh, original] of surfaces) mesh.material = mono > 0.5 ? paper : original;
+      outlines.forEach((line) => {
+        line.visible = mono > 0.5;
+      });
       renderer.render(scene, camera);
+      return parts
+        .map((part, i) => new T.Vector3(0, 0, base[i]).applyMatrix4(part.matrixWorld).project(camera))
+        .reverse();
     },
     dispose() {
-      const materials = new Set();
+      const materials = new Set([paper, ink, ...surfaces.map(([, m]) => m)]);
       scene.traverse((o) => {
         o.geometry?.dispose();
         if (o.material) materials.add(o.material);

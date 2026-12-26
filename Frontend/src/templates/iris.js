@@ -1,21 +1,26 @@
-export const chapters = ['Form', 'Optics', 'Aperture', 'Focus'];
+export const chapters = ['Form', 'Optics', 'Through', 'Aperture', 'Frame'];
 export const iris = {
   id: 'iris-01',
   name: 'IRIS 01',
   category: '3D showcase',
   layout: 'iris',
+  chapters,
+  sequence:
+    'Lower and center the lens on white. Draw monochrome outlines and stagger five leader arrows. Fly through the front element, focus ring, iris, rear group and mount, showing each benefit. Return to a head-on nine-blade aperture, then pull back to reveal a photographer holding the camera.',
   text: {
     brand: 'Forma Optics',
     badge: 'Cine prime  /  35 mm',
     headline: 'IRIS 01',
-    body: 'A compact cinema lens, from its machined outer shell to the blades at its heart.',
-    optics: 'Inside the glass.',
-    opticsBody: 'Scroll through the barrel to separate the coated optics from the focus ring and rear mount.',
-    aperture: 'Shape the light.',
-    apertureBody:
-      'Nine overlapping blades turn inward, narrowing the opening that lets light reach the sensor.',
-    focus: 'Back in focus.',
-    focusBody: 'The elements return to the barrel. A final turn of the focus ring brings the assembly home.',
+    body: 'A 35 mm cinema prime. Follow the light from the front glass to the film plane.',
+    optics: 'Optical assembly',
+    parts: 'Front element | Focus ring | Iris diaphragm | Rear group | Lens mount',
+    items: 'Coated glass | Ribbed grip | Nine blades | Field correction | Locking flange',
+    notes:
+      'The coating cuts internal reflections, keeping shadows dark when you shoot into the sun. | A long turn lets you shift focus slowly from a face to the scene behind it. | Nine blades keep out-of-focus points of light nearly round as the opening narrows. | The rear optics help keep the corners sharp when the center is in focus. | The flange holds the lens at a fixed distance from the sensor so focus marks stay accurate.',
+    aperture: 'Nine blades',
+    apertureBody: 'A smaller opening brings more of the scene into focus.',
+    focus: 'Behind the camera',
+    focusBody: '35 mm  /  Portrait',
     button: 'Replay sequence',
   },
   controls: [
