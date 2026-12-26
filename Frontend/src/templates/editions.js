@@ -1,3 +1,5 @@
+import { workflows } from './workflows';
+
 // Artwork key, brand, composition, palette, typography, then the editable copy.
 const startups = [
   [
@@ -467,6 +469,7 @@ function edition(
       body,
       button,
       items,
+      ...(workflows[artwork] && { notes: workflows[artwork][1] }),
       title,
       story,
       contact,
@@ -486,6 +489,7 @@ function edition(
       slider('zoom', 'Artwork scale', 1, 0.6, 1.3, 0.05),
       slider('tilt', 'Artwork angle', 0, -45, 45, 1),
       select('motion', 'Artwork motion', 'float', ['float', 'sway', 'pulse', 'still']),
+      ...(workflows[artwork] ? [slider('travel', 'Scroll length per step', 0.85, 0.4, 1.6, 0.05)] : []),
       slider('speed', 'Motion speed', 1, 0, 3, 0.1),
     ],
   };

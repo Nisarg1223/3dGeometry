@@ -1,9 +1,11 @@
 import { useRef } from 'react';
+import Workflow from './Workflow';
 import Artwork from './Artwork';
 import './edition.css';
 
 export default function Edition({ template, values: v, mini = false }) {
   const root = useRef(null);
+  const startup = !mini && template.category === 'SaaS & AI';
   const nav = v.nav.split(',').slice(0, 3);
   const jump = (i) => root.current.querySelectorAll('section,footer')[i]?.scrollIntoView({ block: 'start' });
   const style = {
@@ -19,7 +21,11 @@ export default function Edition({ template, values: v, mini = false }) {
     '--duration': 6 / (v.speed || 1) + 's',
   };
   return (
-    <div ref={root} style={style} className={'edition ' + v.font + (mini ? ' mini' : '')}>
+    <div
+      ref={root}
+      style={style}
+      className={'edition ' + v.font + (startup ? ' startup' : '') + (mini ? ' mini' : '')}
+    >
       <div className={'cover ' + v.composition}>
         <header>
           <strong>
@@ -60,20 +66,24 @@ export default function Edition({ template, values: v, mini = false }) {
       </div>
       {!mini && (
         <>
-          <section>
-            <small>01 / {nav[0]}</small>
-            <div className="entries">
-              {v.items
-                .split('|')
-                .filter((x) => x.trim())
-                .map((item, i) => (
-                  <article key={i}>
-                    <small>{String(i + 1).padStart(2, '0')}</small>
-                    <h3>{item.trim()}</h3>
-                  </article>
-                ))}
-            </div>
-          </section>
+          {startup ? (
+            <Workflow root={root} kind={template.artwork} values={v} label={nav[0]} />
+          ) : (
+            <section>
+              <small>01 / {nav[0]}</small>
+              <div className="entries">
+                {v.items
+                  .split('|')
+                  .filter((x) => x.trim())
+                  .map((item, i) => (
+                    <article key={i}>
+                      <small>{String(i + 1).padStart(2, '0')}</small>
+                      <h3>{item.trim()}</h3>
+                    </article>
+                  ))}
+              </div>
+            </section>
+          )}
           <section>
             <small>02 / {nav[1]}</small>
             <h2>{v.title}</h2>

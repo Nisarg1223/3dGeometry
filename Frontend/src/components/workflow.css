@@ -1,0 +1,211 @@
+.edition.startup {
+  container-type: size;
+  position: relative;
+  --linework: color-mix(in srgb, var(--ink) 18%, transparent);
+}
+.startup .cover .print {
+  translate: 0 calc(var(--hero-exit, 0) * 7cqw);
+  rotate: calc(var(--hero-exit, 0) * 16deg);
+}
+.startup .cover .words {
+  translate: 0 calc(var(--hero-exit, 0) * -3cqw);
+}
+.startup .workflow {
+  padding: 0;
+  position: relative;
+}
+.wf-sticky {
+  position: sticky;
+  top: 0;
+  height: 100cqh;
+  padding: 5cqh 6cqw;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) 3px auto;
+  gap: 2.5cqh;
+  background: linear-gradient(125deg, transparent 32%, color-mix(in srgb, var(--accent) 11%, transparent));
+}
+.wf-head,
+.wf-toolbar,
+.wf-steps {
+  display: flex;
+  align-items: center;
+  gap: 1cqw;
+}
+.wf-head {
+  justify-content: space-between;
+}
+.wf-sticky small,
+.startup .wf-next {
+  font: 600 clamp(11px, 1.25cqw, 17px) monospace;
+  letter-spacing: 0.06em;
+}
+.wf-main {
+  display: grid;
+  grid-template-columns: 0.8fr 1.2fr;
+  align-items: center;
+  gap: 4cqw;
+  min-height: 0;
+}
+.wf-info {
+  max-height: 100%;
+  overflow: auto;
+  scrollbar-width: thin;
+  min-width: 0;
+}
+.wf-steps {
+  flex-wrap: wrap;
+}
+.startup .wf-steps button {
+  display: grid;
+  place-items: center;
+  width: clamp(34px, 4cqw, 60px);
+  aspect-ratio: 1;
+  border: 1px solid var(--linework);
+  border-radius: 50%;
+  font: 600 clamp(11px, 1.3cqw, 18px) monospace;
+}
+.startup .wf-steps [aria-current] {
+  color: var(--paper);
+  background: var(--ink);
+}
+.startup .wf-copy h2 {
+  font-size: min(4.6cqw, 8cqh);
+  margin: 3cqh 0 2cqh;
+}
+.startup .wf-copy p {
+  font-size: clamp(12px, min(1.75cqw, 3.25cqh), 24px);
+}
+.wf-window {
+  min-width: 0;
+  max-height: 100%;
+  border: 1px solid var(--linework);
+  background: var(--paper);
+  overflow: hidden;
+  border-radius: min(2cqw, var(--radius));
+  box-shadow: 0 2cqw 5cqw #0001;
+}
+.wf-toolbar {
+  padding: 2cqh 2cqw;
+  border-bottom: 1px solid var(--linework);
+}
+.wf-toolbar b {
+  width: 0.7em;
+  height: 0.7em;
+  background: var(--accent);
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.startup .wf-window svg {
+  max-height: 60cqh;
+  filter: none;
+  background-image: radial-gradient(var(--linework) 0.7px, transparent 0.8px);
+  background-size: 1.7cqw 1.7cqw;
+}
+.wf-track {
+  background: var(--linework);
+}
+.wf-track div {
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left;
+}
+.wf-next {
+  justify-self: end;
+}
+.startup .workflow + section > * {
+  opacity: calc(0.25 + 0.75 * var(--story-entry, 1));
+  translate: 0 calc(4cqw * (1 - var(--story-entry, 1)));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .wf-copy {
+    animation: workflowIn 0.36s ease-out;
+  }
+  .wf-steps button {
+    transition:
+      background 0.2s,
+      color 0.2s;
+  }
+}
+@keyframes workflowIn {
+  from {
+    opacity: 0.15;
+    transform: translateY(-8px);
+  }
+}
+@container (max-aspect-ratio:1/1) {
+  .wf-main {
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: center;
+    gap: 3cqh;
+  }
+  .wf-info {
+    width: 100%;
+    max-height: 35cqh;
+    flex-shrink: 0;
+  }
+  .wf-window {
+    width: min(100%, 58cqh);
+  }
+  .startup .wf-window svg {
+    max-height: 33cqh;
+    background-size: 3cqw 3cqw;
+  }
+  .startup .wf-copy h2 {
+    font-size: min(8.4cqw, 5.2cqh);
+    margin: 2cqh 0 1.5cqh;
+  }
+  .startup .wf-copy p {
+    font-size: min(4.2cqw, 2.45cqh);
+  }
+  .wf-steps {
+    gap: 2cqw;
+  }
+}
+@container (max-height:430px) {
+  .wf-sticky {
+    padding: 3cqh 4cqw;
+  }
+  .wf-main {
+    grid-template-columns: 1fr 1.05fr;
+    gap: 2cqw;
+  }
+  .startup .wf-copy h2 {
+    font-size: min(5.1cqw, 7cqh);
+  }
+  .startup .wf-copy p {
+    font-size: clamp(10px, 3.5cqh, 14px);
+  }
+  .wf-sticky small,
+  .startup .wf-next {
+    font-size: 10px;
+  }
+  .wf-toolbar {
+    padding: 1.2cqh 1.4cqw;
+  }
+}
+.startup .wf-window {
+  transform: perspective(1100px) rotateX(calc(24deg * var(--approach, 0)))
+    scale(calc(1 - 0.16 * var(--approach, 0)));
+  transform-origin: center bottom;
+}
+@container (max-height:430px) and (max-aspect-ratio:1/1) {
+  .wf-main {
+    display: grid;
+  }
+  .wf-info {
+    max-height: 100%;
+  }
+  .wf-window {
+    width: 100%;
+  }
+  .startup .wf-window svg {
+    max-height: 48cqh;
+  }
+  .wf-steps {
+    gap: 1cqw;
+  }
+  .startup .wf-steps button {
+    width: 30px;
+  }
+}
