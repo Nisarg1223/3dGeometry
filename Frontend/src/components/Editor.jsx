@@ -70,10 +70,14 @@ export default function Editor({ template }) {
   const { values, past, future } = state;
   const collection = template.layout === 'collection';
   const iris = template.layout === 'iris';
+  const chapterLabels = template.chapters ? Object.fromEntries(['optics','aperture','focus'].flatMap((key,i)=>{
+    const name = template.chapters[i+1];
+    return [[key, `0${i+2} · ${name} heading`], [key+'Body', name+' description']];
+  })) : {};
   const page = iris || collection || template.layout === 'edition';
   const tabs = iris ? [['text','Intro'],['sections','Chapters'],['style','Colors'],['art','Motion']] : collection ? PAGE_TABS.map(([id,label])=>[id,id==='art'?'Photos':label]) : page ? PAGE_TABS : TABS;
   const words = Object.keys(template.text).filter(k => !page || SECTIONS.includes(k) === (tab === 'sections'));
-  const groups = page ? [[iris ? (tab === 'art' ? 'Scroll and lens' : 'Color palette') : tab === 'art' ? (collection ? 'Photos and motion' : 'Illustration and motion') : 'Page style',
+  const groups = page ? [[iris ? (tab === 'art' ? 'Scroll and model' : 'Color palette') : tab === 'art' ? (collection ? 'Photos and motion' : 'Illustration and motion') : 'Page style',
     template.controls.filter(c => (iris ? c.type === 'range' : collection ? c.key.startsWith('photo') || ['focus','zoom','speed'].includes(c.key) : ART.includes(c.key)) === (tab === 'art'))]] : groupsFor(tab, template.controls);
   const writing = tab === 'text' || tab === 'sections';
   const defaults = defaultsFor(template);
@@ -130,7 +134,7 @@ export default function Editor({ template }) {
         <div className="panel-body" key={tab}>
           {writing ? <fieldset><legend>{tab === 'sections' ? (iris ? 'Scroll chapters' : 'Details and contact') : 'Words'}</legend>{words.map((key) => (
             <label key={key} className="field">
-              <span>{(page ? PAGE_LABELS : LABELS)[key]}</span>
+              <span>{chapterLabels[key] ?? (page ? PAGE_LABELS : LABELS)[key]}</span>
               {(['body','items','story'].includes(key) || key.endsWith('Body'))
                 ? <textarea rows="4" value={values[key]} onChange={(e) => change(key, e.target.value)} />
                 : <input type="text" value={values[key]} onChange={(e) => change(key, e.target.value)} />}

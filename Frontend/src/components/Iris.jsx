@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { createLens } from '../three/iris';
-import { chapters } from '../templates/iris';
+import { createScrollModel } from '../three/scrollModels';
+import { chapters as irisChapters } from '../templates/iris';
 import './iris.css';
 
-const labels = ['35 MM', '05 GROUPS', '09 BLADES', '01 ASSEMBLY'];
+const irisLabels = ['35 MM', '05 GROUPS', '09 BLADES', '01 ASSEMBLY'];
 const fields = [
   ['headline', 'body'],
   ['optics', 'opticsBody'],
@@ -11,7 +12,8 @@ const fields = [
   ['focus', 'focusBody'],
 ];
 
-export default function Iris({ values: v }) {
+export default function Iris({ template, values: v }) {
+  const { model: id, chapters = irisChapters, labels = irisLabels } = template;
   const scroll = useRef(null),
     host = useRef(null),
     api = useRef(null);
@@ -19,7 +21,7 @@ export default function Iris({ values: v }) {
   useEffect(() => {
     const el = scroll.current,
       box = host.current;
-    const model = createLens(box);
+    const model = id ? createScrollModel(box, id) : createLens(box);
     if (!model) box.classList.add('schematic');
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     let settle,
@@ -97,7 +99,7 @@ export default function Iris({ values: v }) {
       model?.dispose();
       api.current = null;
     };
-  }, []);
+  }, [id]);
   useEffect(() => api.current.update(v), [v]);
   const go = (i) => api.current.go(i);
   const [heading, body] = fields[step];
@@ -106,7 +108,8 @@ export default function Iris({ values: v }) {
       className="iris-scroll"
       ref={scroll}
       tabIndex={0}
-      aria-label="IRIS 01 scroll showcase"
+      data-model={id}
+      aria-label={template.name + ' scroll showcase'}
       style={{ '--base': v.background, '--type': v.ink, '--signal': v.accent, '--glass': v.coating }}
     >
       <div className="iris-frame">
@@ -131,7 +134,7 @@ export default function Iris({ values: v }) {
           </div>
         </div>
         <footer>
-          <nav aria-label="Lens chapters">
+          <nav aria-label="Showcase chapters">
             {chapters.map((name, i) => (
               <button
                 aria-label={name}
