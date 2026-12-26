@@ -4,9 +4,9 @@ import Edition from './Edition';
 import { defaultsFor, TEMPLATES } from '../templates';
 import { categoryOf, promptFor } from '../templates/share';
 
-const CATEGORIES = ['All', ...new Set(['Travel','Studio','Wellness','Fintech','Teams','SaaS & AI', 'Portfolio', 'Product launch', ...TEMPLATES.map(categoryOf)])];
+const CATEGORIES = ['All', ...new Set(['3D showcase','Travel','Studio','Wellness','Fintech','Teams','SaaS & AI', 'Portfolio', 'Product launch', ...TEMPLATES.map(categoryOf)])];
 const SORTS = {
-  Featured: (list) => [...list.filter(t => t.layout === 'collection'), ...list.filter(t => t.layout === 'edition'), ...list.filter(t => !['edition','collection'].includes(t.layout))],
+  Featured: (list) => [...list.filter(t => t.layout === 'iris'), ...list.filter(t => t.layout === 'collection'), ...list.filter(t => t.layout === 'edition'), ...list.filter(t => !['iris','edition','collection'].includes(t.layout))],
   Newest: (list) => [...list].reverse(),
   'A to Z': (list) => [...list].sort((a, b) => a.name.localeCompare(b.name)),
 };

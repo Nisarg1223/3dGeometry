@@ -1,0 +1,277 @@
+.iris-scroll {
+  height: 100%;
+  overflow: auto;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+  container-type: size;
+  color: var(--type);
+  background: var(--base);
+  font-family: Arial, sans-serif;
+  overflow-anchor: none;
+  --rule: color-mix(in srgb, var(--type) 19%, transparent);
+}
+.iris-scroll::-webkit-scrollbar {
+  display: none;
+}
+.iris-frame {
+  position: sticky;
+  top: 0;
+  height: 100%;
+  display: grid;
+  grid-template-rows: 12% 76% 12%;
+  overflow: hidden;
+  padding: 0 5cqw;
+  background:
+    radial-gradient(
+      ellipse 48% 64% at 72% 45%,
+      color-mix(in srgb, var(--glass) 15%, transparent),
+      transparent
+    ),
+    radial-gradient(ellipse 37% 60% at 62% 35%, #ffffff12, transparent);
+}
+.iris-frame header,
+.iris-frame footer,
+.iris-frame strong,
+.iris-frame nav,
+.iris-frame button {
+  display: flex;
+  align-items: center;
+}
+.iris-frame header,
+.iris-frame footer {
+  position: relative;
+  justify-content: space-between;
+  gap: 1em;
+}
+.iris-frame header {
+  border-bottom: 1px solid var(--rule);
+}
+.iris-frame strong {
+  gap: 0.55em;
+  letter-spacing: -0.05em;
+  font-size: clamp(13px, 2cqw, 25px);
+}
+.iris-frame i {
+  width: 1em;
+  height: 1em;
+  border: 0.27em solid var(--signal);
+  border-radius: 50%;
+  box-shadow: 0.21em 0 var(--type);
+}
+.iris-frame small,
+.iris-frame button {
+  font: 500 clamp(10px, 1.13cqw, 15px)/1.4 monospace;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+.iris-frame small {
+  overflow-wrap: anywhere;
+}
+.iris-frame header small {
+  text-align: right;
+}
+.iris-frame button {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  gap: 0.75em;
+}
+.iris-frame button:hover,
+.iris-frame [aria-current],
+.iris-copy small {
+  color: var(--signal);
+}
+.iris-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.iris-stage {
+  position: absolute;
+  inset: 0 -5cqw 0 34cqw;
+  display: grid;
+  place-items: center;
+}
+.iris-stage canvas {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+}
+.iris-stage:before {
+  content: '';
+  position: absolute;
+  width: 63%;
+  height: 8%;
+  bottom: 3%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #0008, transparent 70%);
+  filter: blur(7px);
+}
+.iris-copy {
+  width: 39cqw;
+  position: relative;
+  opacity: var(--reveal, 1);
+  transform: translateY(var(--lift, 0));
+  overflow-wrap: anywhere;
+}
+.iris-copy h1 {
+  font:
+    500 min(7.15cqw, 11cqh)/0.95 Arial,
+    sans-serif;
+  letter-spacing: -0.074em;
+  margin: 2cqw 0;
+  text-wrap: balance;
+}
+.iris-copy p {
+  font-size: clamp(13px, 1.65cqw, 22px);
+  line-height: 1.5;
+  opacity: 0.73;
+  max-width: 32cqw;
+}
+.iris-copy button {
+  margin-top: 4cqh;
+}
+.iris-copy b {
+  border: 1px solid var(--signal);
+  color: var(--signal);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  width: 2em;
+  height: 2em;
+  font-size: 1.4em;
+}
+.iris-frame footer {
+  border-top: 1px solid var(--rule);
+}
+.iris-frame footer:before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  height: 2px;
+  left: 0;
+  width: 100%;
+  transform-origin: left;
+  transform: scaleX(var(--fraction, 0));
+  background: var(--signal);
+}
+.iris-frame nav {
+  gap: 3cqw;
+}
+.iris-frame nav button {
+  min-height: 40px;
+}
+.iris-frame em {
+  font-style: normal;
+}
+.iris-frame footer small {
+  opacity: 0.65;
+}
+.iris-stage.schematic:after {
+  content: '';
+  width: min(40cqw, 42cqh);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(
+      circle,
+      #060710 calc(22% * var(--pupil, 1)),
+      transparent 0 46%,
+      #161619 47% 62%,
+      var(--signal) 63%,
+      #333 64%
+    ),
+    repeating-conic-gradient(#22242c, #656572 39deg, #000 40deg);
+  box-shadow:
+    0 0 0 1px #999,
+    0 0 5cqw var(--glass);
+  transform: rotate(var(--turn));
+}
+@container (max-aspect-ratio:1/1) and (min-height:490px) {
+  .iris-frame {
+    grid-template-rows: 9% 82% 9%;
+  }
+  .iris-field {
+    display: grid;
+    grid-template-rows: 54% 46%;
+  }
+  .iris-stage {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    height: 100%;
+  }
+  .iris-copy {
+    width: 100%;
+    text-align: center;
+  }
+  .iris-copy h1 {
+    font-size: min(10cqw, 6.7cqh);
+    margin: 1.3cqh 0;
+  }
+  .iris-copy p {
+    max-width: 38ch;
+    margin: auto;
+    font-size: min(3.7cqw, 2.1cqh);
+  }
+  .iris-copy button {
+    margin: 2cqh auto 0;
+  }
+}
+@container (max-width:660px) {
+  .iris-frame em {
+    display: none;
+  }
+  .iris-frame nav {
+    gap: 2cqw;
+  }
+  .iris-frame nav button {
+    min-width: 8cqw;
+    justify-content: center;
+  }
+}
+@container (max-height:490px) {
+  .iris-frame {
+    padding: 0 3cqw;
+  }
+  .iris-copy {
+    width: 46cqw;
+  }
+  .iris-stage {
+    left: 42cqw;
+    right: -3cqw;
+  }
+  .iris-copy h1 {
+    font-size: min(7cqw, 9.5cqh);
+    margin: 1.6cqh 0;
+  }
+  .iris-copy p {
+    font-size: clamp(10px, 3.5cqh, 14px);
+    max-width: 44cqw;
+    line-height: 1.35;
+  }
+  .iris-copy button {
+    margin-top: 2cqh;
+    font-size: 9px;
+  }
+  .iris-frame small {
+    font-size: 9px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .iris-copy {
+    transition:
+      opacity 0.12s linear,
+      transform 0.15s ease-out;
+  }
+}
+.iris-copy {
+  max-height: 100%;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.iris-copy button:focus-visible {
+  outline-offset: -2px;
+}

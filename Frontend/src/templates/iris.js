@@ -1,0 +1,46 @@
+export const chapters = ['Form', 'Optics', 'Aperture', 'Focus'];
+export const iris = {
+  id: 'iris-01',
+  name: 'IRIS 01',
+  category: '3D showcase',
+  layout: 'iris',
+  text: {
+    brand: 'Forma Optics',
+    badge: 'Cine prime  /  35 mm',
+    headline: 'IRIS 01',
+    body: 'A compact cinema lens, from its machined outer shell to the blades at its heart.',
+    optics: 'Inside the glass.',
+    opticsBody: 'Scroll through the barrel to separate the coated optics from the focus ring and rear mount.',
+    aperture: 'Shape the light.',
+    apertureBody:
+      'Nine overlapping blades turn inward, narrowing the opening that lets light reach the sensor.',
+    focus: 'Back in focus.',
+    focusBody: 'The elements return to the barrel. A final turn of the focus ring brings the assembly home.',
+    button: 'Replay sequence',
+  },
+  controls: [
+    { key: 'background', label: 'Backdrop', type: 'color', value: '#101115' },
+    { key: 'ink', label: 'Type', type: 'color', value: '#f4f3ee' },
+    { key: 'accent', label: 'Index marks', type: 'color', value: '#ff6736' },
+    { key: 'coating', label: 'Glass coating', type: 'color', value: '#8464ff' },
+    { key: 'separation', label: 'Optical spacing', type: 'range', min: 0.6, max: 1.2, step: 0.05, value: 1 },
+    {
+      key: 'opening',
+      label: 'Minimum aperture',
+      type: 'range',
+      min: 0.13,
+      max: 0.6,
+      step: 0.01,
+      value: 0.24,
+    },
+    {
+      key: 'distance',
+      label: 'Scroll length per chapter',
+      type: 'range',
+      min: 0.6,
+      max: 1.8,
+      step: 0.1,
+      value: 1,
+    },
+  ],
+};

@@ -5,9 +5,9 @@ import { defaultsFor, TEXT_CONTROLS } from '../templates';
 const storageKey = (id) => `geokit_template_${id}`;
 const LABELS = { title: 'Artwork headline', quote: 'Testimonial', quote2: 'Second testimonial', author: 'Testimonial author', steps: 'Steps (comma separated)', social: 'Social buttons (comma separated)', art: 'Artwork image link', brand: 'Brand name', nav: 'Menu items', headline: 'Headline', body: 'Description', button: 'Button label', badge: 'Badge', note: 'Handwritten note', media: 'Photo or video links (comma separated)' };
 const PAGE_TABS = [['text','Hero'],['sections','Sections'],['style','Design'],['art','Artwork']];
-const SECTIONS = ['items','title','story','contact','email'];
+const SECTIONS = ['optics','opticsBody','aperture','apertureBody','focus','focusBody','items','title','story','contact','email'];
 const ART = ['accent','highlight','zoom','tilt','motion','speed'];
-const PAGE_LABELS = {...LABELS, nav:'Three menu labels', items:'Cards (separate with |)', title:'Section heading', story:'Section description', contact:'Contact heading', email:'Contact email'};
+const PAGE_LABELS = {...LABELS, optics:'02 · Optics heading',opticsBody:'Optics description',aperture:'03 · Aperture heading',apertureBody:'Aperture description',focus:'04 · Focus heading',focusBody:'Focus description', nav:'Three menu labels', items:'Cards (separate with |)', title:'Section heading', story:'Section description', contact:'Contact heading', email:'Contact email'};
 const PLACEMENT = ['scale', 'posX', 'posY'];
 const EFFECTS = ['speed', 'glow'];
 const TABS = [['text', 'Text'], ['object', '3D object'], ['scene', 'Position & motion']];
@@ -69,11 +69,12 @@ export default function Editor({ template }) {
   const [phone, setPhone] = useState(false);
   const { values, past, future } = state;
   const collection = template.layout === 'collection';
-  const page = collection || template.layout === 'edition';
-  const tabs = collection ? PAGE_TABS.map(([id,label])=>[id,id==='art'?'Photos':label]) : page ? PAGE_TABS : TABS;
+  const iris = template.layout === 'iris';
+  const page = iris || collection || template.layout === 'edition';
+  const tabs = iris ? [['text','Intro'],['sections','Chapters'],['style','Colors'],['art','Motion']] : collection ? PAGE_TABS.map(([id,label])=>[id,id==='art'?'Photos':label]) : page ? PAGE_TABS : TABS;
   const words = Object.keys(template.text).filter(k => !page || SECTIONS.includes(k) === (tab === 'sections'));
-  const groups = page ? [[tab === 'art' ? (collection ? 'Photos and motion' : 'Illustration and motion') : 'Page style',
-    template.controls.filter(c => (collection ? c.key.startsWith('photo') || ['focus','zoom','speed'].includes(c.key) : ART.includes(c.key)) === (tab === 'art'))]] : groupsFor(tab, template.controls);
+  const groups = page ? [[iris ? (tab === 'art' ? 'Scroll and lens' : 'Color palette') : tab === 'art' ? (collection ? 'Photos and motion' : 'Illustration and motion') : 'Page style',
+    template.controls.filter(c => (iris ? c.type === 'range' : collection ? c.key.startsWith('photo') || ['focus','zoom','speed'].includes(c.key) : ART.includes(c.key)) === (tab === 'art'))]] : groupsFor(tab, template.controls);
   const writing = tab === 'text' || tab === 'sections';
   const defaults = defaultsFor(template);
 
@@ -127,10 +128,10 @@ export default function Editor({ template }) {
           ))}
         </div>
         <div className="panel-body" key={tab}>
-          {writing ? <fieldset><legend>{tab === 'sections' ? 'Details and contact' : 'Words'}</legend>{words.map((key) => (
+          {writing ? <fieldset><legend>{tab === 'sections' ? (iris ? 'Scroll chapters' : 'Details and contact') : 'Words'}</legend>{words.map((key) => (
             <label key={key} className="field">
               <span>{(page ? PAGE_LABELS : LABELS)[key]}</span>
-              {['body','items','story'].includes(key)
+              {(['body','items','story'].includes(key) || key.endsWith('Body'))
                 ? <textarea rows="4" value={values[key]} onChange={(e) => change(key, e.target.value)} />
                 : <input type="text" value={values[key]} onChange={(e) => change(key, e.target.value)} />}
               {collection && key === 'items' && <small>Use Name / Details for each card. Separate cards with |.</small>}
