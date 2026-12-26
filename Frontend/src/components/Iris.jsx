@@ -1,10 +1,51 @@
 import { useEffect, useRef, useState } from 'react';
 import LensStory from './LensStory';
 import { createScrollModel } from '../three/scrollModels';
-import { chapters as irisChapters } from '../templates/iris';
+import ProductScenes from './ProductScenes';
+import './product.css';
 import './iris.css';
 
-const irisLabels = ['35 MM', '05 GROUPS', '09 BLADES', '01 ASSEMBLY'];
+const specs = {
+  vela: {
+    action: 'Track orbit',
+    unit: '°',
+    max: 360,
+    initial: 0,
+    points: [0, 1, 2],
+    tags: ['Solar cells', 'Receiver', 'Wing hinge'],
+  },
+  pulsepad: {
+    action: 'Press a key',
+    initial: -1,
+    points: [0, 16, 17],
+    tags: ['Keycap', 'Cross stem', 'Switch plate'],
+  },
+  solenne: {
+    action: 'Dimmer',
+    unit: '%',
+    max: 100,
+    initial: 0.55,
+    points: [0, 1, 2],
+    tags: ['Outer shade', 'Opal globe', 'Inner shade'],
+  },
+  gimbal: {
+    action: 'Bank',
+    unit: '°',
+    max: 180,
+    initial: 0,
+    points: [0, 1, 2],
+    tags: ['Outer pivot', 'Middle pivot', 'Inner pivot'],
+  },
+  vectorfx: {
+    action: 'Throttle',
+    unit: '%',
+    max: 100,
+    initial: 0.6,
+    points: [0, 1, 2],
+    tags: ['Inlet lip', 'Fan hub', 'Exhaust'],
+  },
+};
+const pad = (n) => String(n).padStart(2, '0');
 const fields = [
   ['headline', 'body'],
   ['optics', 'opticsBody'],
@@ -17,16 +58,24 @@ export default function Iris(props) {
 }
 
 function ModelStory({ template, values: v }) {
-  const { model: id, chapters = irisChapters, labels = irisLabels } = template;
+  const { model: id, chapters, labels } = template;
   const scroll = useRef(null),
     host = useRef(null),
     api = useRef(null);
   const [step, setStep] = useState(0);
+  const spec = specs[id];
+  const [action, setAction] = useState(spec.initial);
+  const [part, setPart] = useState(0);
+  const notes = v.notes.split('|');
   useEffect(() => {
     const el = scroll.current,
       box = host.current;
     const model = createScrollModel(box, id);
-    if (!model) box.classList.add('schematic');
+    if (!model) box.classList.add('no-model');
+    const dots = box.querySelectorAll('.p-pin');
+    const keys = box.querySelectorAll('.pad-key');
+    let input = specs[id].initial;
+    let lastPart = -1;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     let settle,
       frame,
@@ -37,9 +86,32 @@ function ModelStory({ template, values: v }) {
       if (!values) return;
       const p = Math.min(3, Math.max(0, (3 * el.scrollTop) / Math.max(1, el.scrollHeight - el.clientHeight)));
       progress = p;
-      const active = Math.round(p);
+      // Hold the exploded pose while scroll advances through the three pins.
+      const pose = p < 0.82 ? p / 0.82 : p < 1.39 ? 1 : p < 2 ? 1 + (p - 1.39) / 0.61 : p;
+      const active = Math.round(pose);
+      const selected = p < 1.06 ? 0 : p < 1.25 ? 1 : 2;
+      if (lastPart !== selected) {
+        setPart(selected);
+        lastPart = selected;
+      }
       setStep(active);
-      const phase = reduced.matches ? active : p;
+      const phase = reduced.matches ? active : pose;
+      const css = (name, value) => el.style.setProperty('--' + name, value);
+      css('phase', phase);
+      css('nightfall', Math.min(1, phase / 2.25));
+      css('orbit', phase * 54 + input * 360 + 'deg');
+      css('final', Math.max(0, phase - 2));
+      css('power', input);
+      css('stream', Math.max(0, phase - 1.88) * 270 + input * 260);
+      css('pins', Math.max(0, 1 - Math.abs(phase - 1) * 2.3));
+      css('progress', phase / 3);
+      if (id === 'pulsepad')
+        box.parentElement
+          .querySelectorAll('.pulse-meter i')
+          .forEach(
+            (bar, i) =>
+              (bar.style.height = 12 + 83 * Math.pow(Math.cos(i * 0.36 - phase * 6 - input * 0.22), 4) + '%'),
+          );
       const delta = phase - active;
       el.style.setProperty('--reveal', String(Math.max(0.08, Math.min(1, (0.5 - Math.abs(delta)) * 4))));
       el.style.setProperty('--lift', -delta * 40 + 'px');
@@ -48,10 +120,15 @@ function ModelStory({ template, values: v }) {
         el.style.setProperty('--reveal', 1);
         el.style.setProperty('--lift', '0px');
       }, 140);
-      el.style.setProperty('--fraction', p / 3);
-      el.style.setProperty('--turn', phase * 80 + 'deg');
-      el.style.setProperty('--pupil', 1 - 0.68 * Math.max(0, 1 - Math.abs(phase - 2)));
-      model?.draw(phase, values);
+      css('flow-time', 1.4 / (0.16 + input) + 's');
+      const points = model?.draw(phase, { ...values, action: input });
+      if (!points) return;
+      const place = (node, [x, y]) => {
+        node.style.left = x + '%';
+        node.style.top = y + '%';
+      };
+      dots.forEach((dot, i) => place(dot, points[specs[id].points[i]]));
+      keys.forEach((key, i) => place(key, points[i]));
     }
     function schedule() {
       if (!frame) frame = requestAnimationFrame(render);
@@ -69,6 +146,10 @@ function ModelStory({ template, values: v }) {
     el.addEventListener('scroll', schedule, { passive: true });
     reduced.addEventListener('change', schedule);
     api.current = {
+      input(value) {
+        input = value;
+        schedule();
+      },
       update(next) {
         // Show the chapter the user is editing without changing scroll on color edits.
         if (values) {
@@ -76,7 +157,7 @@ function ModelStory({ template, values: v }) {
           const target =
             next.opening !== values.opening
               ? 2
-              : next.separation !== values.separation
+              : next.separation !== values.separation || next.notes !== values.notes
                 ? 1
                 : next.button !== values.button
                   ? 3
@@ -105,55 +186,120 @@ function ModelStory({ template, values: v }) {
     };
   }, [id]);
   useEffect(() => api.current.update(v), [v]);
+  useEffect(() => api.current.input(action), [action]);
   const go = (i) => api.current.go(i);
   const [heading, body] = fields[step];
   return (
     <div
-      className="iris-scroll"
       ref={scroll}
+      className={'product-scroll ' + id}
       tabIndex={0}
-      data-model={id}
       aria-label={template.name + ' scroll showcase'}
-      style={{ '--base': v.background, '--type': v.ink, '--signal': v.accent, '--glass': v.coating }}
+      style={{
+        '--fallback': 'url(/previews/' + id + '.jpg)',
+        '--paper': v.background,
+        '--ink': v.ink,
+        '--spot': v.accent,
+        '--finish': v.coating,
+      }}
     >
-      <div className="iris-frame">
+      <article className="product-screen" data-step={step}>
+        <ProductScenes id={id} />
         <header>
-          <strong>
-            <i />
-            {v.brand}
-          </strong>
+          <strong>{v.brand}</strong>
           <small>{v.badge}</small>
         </header>
-        <div className="iris-field">
-          <div className="iris-stage" ref={host} aria-hidden="true" />
-          <div className="iris-copy" aria-live="polite" aria-atomic="true">
-            <small>
-              0{step + 1} / {chapters[step]}
-            </small>
-            <h1>{v[heading]}</h1>
-            <p>{v[body]}</p>
-            <button onClick={() => go((step + 1) % 4)}>
-              {step === 3 ? v.button : 'Scroll to explore'} <b>{step === 3 ? '↑' : '↓'}</b>
+        <nav aria-label="Showcase chapters">
+          {chapters.map((chapter, i) => (
+            <button
+              key={chapter}
+              onClick={() => go(i)}
+              aria-label={chapter}
+              aria-current={step === i ? 'step' : undefined}
+            >
+              {pad(i + 1)} <span>{chapter}</span>
             </button>
-          </div>
-        </div>
-        <footer>
-          <nav aria-label="Showcase chapters">
-            {chapters.map((name, i) => (
+          ))}
+        </nav>
+        <div className="product-model" ref={host}>
+          {spec.tags.map((tag, i) => (
+            <button
+              className="p-pin"
+              key={tag}
+              inert={step !== 1}
+              aria-pressed={part === i}
+              aria-label={tag}
+              title={tag}
+              onClick={() => setPart(i)}
+            >
+              {i + 1}
+            </button>
+          ))}
+          {id === 'pulsepad' &&
+            Array.from({ length: 16 }, (_, i) => (
               <button
-                aria-label={name}
-                key={name}
-                aria-current={i === step ? 'step' : undefined}
-                onClick={() => go(i)}
-              >
-                0{i + 1} <em>{name}</em>
-              </button>
+                key={i}
+                className="pad-key"
+                aria-label={'Key ' + pad(i + 1)}
+                aria-pressed={action === i}
+                inert={step !== 3}
+                onClick={() => setAction(action === i ? -1 : i)}
+              />
             ))}
-          </nav>
+        </div>
+        <section aria-live="polite" className="product-text">
           <small>{labels[step]}</small>
-        </footer>
-      </div>
-      <div aria-hidden="true" style={{ height: 300 * v.distance + '%' }} />
+          <h1>{v[heading]}</h1>
+          <p>{v[body]}</p>
+          {step === 1 && (
+            <div className="part-key">
+              <div>
+                {spec.tags.map((tag, i) => (
+                  <button key={tag} aria-pressed={part === i} onClick={() => setPart(i)}>
+                    {i + 1} {tag}
+                  </button>
+                ))}
+              </div>
+              <p key={part}>{notes[part]}</p>
+            </div>
+          )}
+          {step === 3 &&
+            (id === 'pulsepad' ? (
+              <output>
+                {action < 0
+                  ? 'Select a key on the pad'
+                  : 'KEY ' +
+                    pad(action + 1) +
+                    '  /  R' +
+                    (Math.floor(action / 4) + 1) +
+                    ' C' +
+                    ((action % 4) + 1)}
+              </output>
+            ) : (
+              <label>
+                {spec.action}{' '}
+                <output>
+                  {Math.round(action * spec.max)}
+                  {spec.unit}
+                </output>
+                <input
+                  type="range"
+                  min="0"
+                  max="1"
+                  step=".005"
+                  aria-label={spec.action}
+                  value={action}
+                  onChange={(e) => setAction(+e.target.value)}
+                />
+              </label>
+            ))}
+          <button className="advance" onClick={() => go((step + 1) % 4)}>
+            {step === 3 ? v.button : chapters[step + 1]} {step === 3 ? '↺' : '↓'}
+          </button>
+        </section>
+        <div className="product-line" />
+      </article>
+      <div aria-hidden="true" style={{ height: 520 * v.distance + '%' }} />
     </div>
   );
 }

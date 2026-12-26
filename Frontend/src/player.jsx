@@ -1,4 +1,5 @@
 /* eslint-disable react-refresh/only-export-components -- entry file for downloaded pages */
+import product from './components/product.css?inline';
 import particles from './components/particles.css?inline';
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -23,6 +24,6 @@ function Player() {
 }
 
 const style = document.createElement('style');
-style.textContent = `${base}\n${hero}\n${media}\n${auth}\n${edition}\n${workflow}\n${collection}\n${iris}\n${particles}\nhtml, body, #root { height: 100%; }`;
+style.textContent = `${base}\n${hero}\n${media}\n${auth}\n${edition}\n${workflow}\n${collection}\n${iris}\n${particles}\n${product}\nhtml, body, #root { height: 100%; }`;
 document.head.appendChild(style);
 createRoot(document.getElementById('root')).render(<Player />);

@@ -134,7 +134,7 @@ export default function Editor({ template }) {
         <div className="panel-body" key={tab}>
           {writing ? <fieldset><legend>{tab === 'sections' ? (iris ? 'Scroll chapters' : 'Details and contact') : 'Words'}</legend>{words.map((key) => (
             <label key={key} className="field">
-              <span>{chapterLabels[key] ?? (page ? PAGE_LABELS : LABELS)[key]}</span>
+              <span>{template.model && key==='notes' ? 'Three part descriptions (separate with |)' : chapterLabels[key] ?? (page ? PAGE_LABELS : LABELS)[key]}</span>
               {(['body','items','notes','story'].includes(key) || key.endsWith('Body'))
                 ? <textarea rows="4" value={values[key]} onChange={(e) => change(key, e.target.value)} />
                 : <input type="text" value={values[key]} onChange={(e) => change(key, e.target.value)} />}
