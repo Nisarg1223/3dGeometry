@@ -1,3 +1,4 @@
+import { PARTICLES } from './particles';
 import { scrollModels } from './scrollModels';
 import { iris } from './iris';
 import { COLLECTIONS } from './collections';
@@ -221,7 +222,7 @@ TEMPLATES.push(...MEDIA.map(([id, name, brand, badge, headline, body, button, no
   ],
 })));
 
-TEMPLATES.push(...AUTH, ...EDITIONS, ...COLLECTIONS, iris, ...scrollModels);
+TEMPLATES.push(...AUTH, ...EDITIONS, ...COLLECTIONS, iris, ...scrollModels, ...PARTICLES);
 
 // Position, look and motion of the text block, shared by every template.
 export const TEXT_CONTROLS = [

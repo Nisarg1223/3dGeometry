@@ -1,9 +1,14 @@
+import ParticlePage from './ParticlePage';
 import { useRef } from 'react';
 import Workflow from './Workflow';
 import Artwork from './Artwork';
 import './edition.css';
 
-export default function Edition({ template, values: v, mini = false }) {
+export default function Edition(props) {
+  return props.template.experience ? <ParticlePage {...props} /> : <OriginalEdition {...props} />;
+}
+
+function OriginalEdition({ template, values: v, mini = false }) {
   const root = useRef(null);
   const startup = !mini && template.category === 'SaaS & AI';
   const nav = v.nav.split(',').slice(0, 3);

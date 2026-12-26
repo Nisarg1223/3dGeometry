@@ -15,6 +15,11 @@ export function savedValues(t) {
 // A prompt for an AI coding tool.
 export function promptFor(t) {
   const v = savedValues(t);
+  if (t.experience) return [
+    'Build a responsive interactive SaaS page for ' + v.brand + '. ' + t.structure,
+    'Animate a rotating 3D particle cloud through ' + t.sequence.split(' ').join(' → ') + '. Morph on entry then scrub the last transition and reveal the feature copy on scroll. Include reduced motion, keyboard navigation and a mailto footer. Pair headings and descriptions by splitting on |.',
+    ...Object.keys(t.text).map(k => k + ': ' + v[k]), ...t.controls.map(c => c.label + ': ' + v[c.key]),
+  ].join('\n');
   if (t.layout === 'iris') return [
     `Create a responsive, scroll-driven Three.js showcase for ${t.name}. Use a sticky stage with four reversible chapters and clickable chapter navigation.`,
     ...(t.model ? [`Chapters: ${t.chapters.join(' → ')}. Chapter metrics: ${t.labels.join(', ')}.`] : []),
