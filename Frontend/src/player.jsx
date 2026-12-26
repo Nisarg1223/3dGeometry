@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import TemplatePreview from './components/TemplatePreview';
 import { TEMPLATES } from './templates';
+import iris from './components/iris.css?inline';
 import collection from './components/collection.css?inline';
 import edition from './components/edition.css?inline';
 import base from './index.css?inline';
@@ -20,6 +21,6 @@ function Player() {
 }
 
 const style = document.createElement('style');
-style.textContent = `${base}\n${hero}\n${media}\n${auth}\n${edition}\n${collection}\nhtml, body, #root { height: 100%; }`;
+style.textContent = `${base}\n${hero}\n${media}\n${auth}\n${edition}\n${collection}\n${iris}\nhtml, body, #root { height: 100%; }`;
 document.head.appendChild(style);
 createRoot(document.getElementById('root')).render(<Player />);

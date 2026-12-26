@@ -14,6 +14,13 @@ export function savedValues(t) {
 // A prompt for an AI coding tool.
 export function promptFor(t) {
   const v = savedValues(t);
+  if (t.layout === 'iris') return [
+    'Create a responsive, scroll-driven Three.js cinema lens showcase. Use a sticky stage with four reversible chapters and clickable chapter navigation.',
+    'Start with an angled machined barrel. Rotate to profile and separate five groups, turn face-on to close nine blades, then reassemble and turn the focus ring.',
+    'Drive the model and fading chapter copy from the same scroll progress. Include replay, keyboard support and a reduced motion mode.',
+    ...Object.keys(t.text).map(k => `${k}: ${v[k]}`),
+    ...t.controls.map(c => `${c.label}: ${v[c.key]}`),
+  ].join('\n');
   if (t.layout === 'collection') return [
     `Build a responsive ${t.category} landing page for ${v.brand} in React.`,
     `Compose a ${t.variant} photo hero with editable images, a subtle drift and a reduced-motion fallback.`,
