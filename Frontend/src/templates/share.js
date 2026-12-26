@@ -14,6 +14,15 @@ export function savedValues(t) {
 // A prompt for an AI coding tool.
 export function promptFor(t) {
   const v = savedValues(t);
+  if (t.layout === 'edition') return [
+    `Build a responsive React landing page for ${v.brand} (${categoryOf(t)}).`,
+    `Create original inline SVG artwork depicting ${t.artwork}. Use the ${v.composition} hero layout.`,
+    'Follow the hero with a grid of pipe-separated items, a detail section and a contact footer.',
+    'Connect the three navigation labels to those sections. The hero button scrolls to the grid.',
+    'Use a mailto link, a back-to-top button and reduced-motion support. Stack columns on phones.',
+    ...Object.keys(t.text).map(k => `${k}: ${v[k]}`),
+    ...t.controls.map(c => `${c.label}: ${v[c.key]}`),
+  ].join('\n');
   return [
     `Build a responsive "${t.name}" website hero with React and Three.js.`,
     `Category: ${categoryOf(t)}. Layout: ${t.layout}.`,
