@@ -1,3 +1,4 @@
+import Collection from './Collection';
 import Edition from './Edition';
 import { useRef } from 'react';
 import AnimatedText, { Counter, RotatingWords } from './AnimatedText';
@@ -41,6 +42,7 @@ export default function TemplatePreview({ template, values, onChange, onDragEnd,
     onDragEnd();
   };
 
+  if (template.layout === 'collection') return <Collection template={template} values={values} />;
   if (template.layout === 'edition') return <Edition template={template} values={values} />;
   if (template.layout === 'auth') return <AuthStage template={template} values={values} replay={replay} />;
 

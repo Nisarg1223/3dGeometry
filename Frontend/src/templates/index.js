@@ -1,3 +1,4 @@
+import { COLLECTIONS } from './collections';
 import { EDITIONS } from './editions';
 import { AUTH } from './auth';
 
@@ -218,7 +219,7 @@ TEMPLATES.push(...MEDIA.map(([id, name, brand, badge, headline, body, button, no
   ],
 })));
 
-TEMPLATES.push(...AUTH, ...EDITIONS);
+TEMPLATES.push(...AUTH, ...EDITIONS, ...COLLECTIONS);
 
 // Position, look and motion of the text block, shared by every template.
 export const TEXT_CONTROLS = [

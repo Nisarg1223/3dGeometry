@@ -1,16 +1,18 @@
 import { useState } from 'react';
+import Collection from './Collection';
 import Edition from './Edition';
 import { defaultsFor, TEMPLATES } from '../templates';
 import { categoryOf, promptFor } from '../templates/share';
 
-const CATEGORIES = ['All', ...new Set(['SaaS & AI', 'Portfolio', 'Product launch', ...TEMPLATES.map(categoryOf)])];
+const CATEGORIES = ['All', ...new Set(['Travel','Studio','Wellness','Fintech','Teams','SaaS & AI', 'Portfolio', 'Product launch', ...TEMPLATES.map(categoryOf)])];
 const SORTS = {
-  Featured: (list) => [...list.filter(t => t.layout === 'edition'), ...list.filter(t => t.layout !== 'edition')],
+  Featured: (list) => [...list.filter(t => t.layout === 'collection'), ...list.filter(t => t.layout === 'edition'), ...list.filter(t => !['edition','collection'].includes(t.layout))],
   Newest: (list) => [...list].reverse(),
   'A to Z': (list) => [...list].sort((a, b) => a.name.localeCompare(b.name)),
 };
 
 function Card({ template: t }) {
+  const Preview = t.layout === 'collection' ? Collection : Edition;
   const [status, setStatus] = useState('Copy prompt');
   const copy = async () => {
     try { await navigator.clipboard.writeText(promptFor(t)); setStatus('Copied'); } catch { setStatus('Copy failed'); }
@@ -19,7 +21,7 @@ function Card({ template: t }) {
   return (
     <li className="card">
       <a aria-label={`Edit ${t.name}`} className="shot" href={`#${t.id}`}>
-         {t.layout === 'edition' ? <div inert aria-hidden="true"><Edition mini template={t} values={defaultsFor(t)} /></div> : <img src={`/previews/${t.id}.jpg`} alt="" loading="lazy" />}
+         {['edition','collection'].includes(t.layout) ? <div inert aria-hidden="true"><Preview mini template={t} values={defaultsFor(t)} /></div> : <img src={`/previews/${t.id}.jpg`} alt="" loading="lazy" />}
         <span>Open and edit</span>
       </a>
       <div>

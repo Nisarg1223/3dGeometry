@@ -14,6 +14,15 @@ export function savedValues(t) {
 // A prompt for an AI coding tool.
 export function promptFor(t) {
   const v = savedValues(t);
+  if (t.layout === 'collection') return [
+    `Build a responsive ${t.category} landing page for ${v.brand} in React.`,
+    `Compose a ${t.variant} photo hero with editable images, a subtle drift and a reduced-motion fallback.`,
+    `Use a ${({gallery:'carousel with previous and next controls',list:'list of expandable rows',panels:'tabbed photo panel',mosaic:'grid of photo cards'})[t.format]} for the items. Split cards at | and titles from details at /.`,
+    'Follow with an illustrated story and a contact footer. Connect the three navigation labels to these sections.',
+    'Carry the selected item into the mailto subject. Stack on mobile and provide a back-to-top action.',
+    ...Object.entries(t.text).map(([k]) => `${k}: ${v[k]}`),
+    ...t.controls.map(c => `${c.label}: ${v[c.key]}`),
+  ].join('\n');
   if (t.layout === 'edition') return [
     `Build a responsive React landing page for ${v.brand} (${categoryOf(t)}).`,
     `Create original inline SVG artwork depicting ${t.artwork}. Use the ${v.composition} hero layout.`,
