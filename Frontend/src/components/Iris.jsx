@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { createLens } from '../three/iris';
+import LensStory from './LensStory';
 import { createScrollModel } from '../three/scrollModels';
 import { chapters as irisChapters } from '../templates/iris';
 import './iris.css';
@@ -12,7 +12,11 @@ const fields = [
   ['focus', 'focusBody'],
 ];
 
-export default function Iris({ template, values: v }) {
+export default function Iris(props) {
+  return props.template.model ? <ModelStory {...props} /> : <LensStory {...props} />;
+}
+
+function ModelStory({ template, values: v }) {
   const { model: id, chapters = irisChapters, labels = irisLabels } = template;
   const scroll = useRef(null),
     host = useRef(null),
@@ -21,7 +25,7 @@ export default function Iris({ template, values: v }) {
   useEffect(() => {
     const el = scroll.current,
       box = host.current;
-    const model = id ? createScrollModel(box, id) : createLens(box);
+    const model = createScrollModel(box, id);
     if (!model) box.classList.add('schematic');
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     let settle,

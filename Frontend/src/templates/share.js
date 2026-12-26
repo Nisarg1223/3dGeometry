@@ -21,7 +21,7 @@ export function promptFor(t) {
     ...Object.keys(t.text).map(k => k + ': ' + v[k]), ...t.controls.map(c => c.label + ': ' + v[c.key]),
   ].join('\n');
   if (t.layout === 'iris') return [
-    `Create a responsive, scroll-driven Three.js showcase for ${t.name}. Use a sticky stage with four reversible chapters and clickable chapter navigation.`,
+    `Create a responsive, scroll-driven Three.js showcase for ${t.name}. Use a sticky stage with ${t.chapters?.length ?? 4} reversible chapters and clickable chapter navigation.`,
     ...(t.model ? [`Chapters: ${t.chapters.join(' → ')}. Chapter metrics: ${t.labels.join(', ')}.`] : []),
     t.sequence ?? 'Start with an angled machined barrel. Rotate to profile and separate five groups, turn face-on to close nine blades, then reassemble and turn the focus ring.',
     'Drive the model and fading chapter copy from the same scroll progress. Include replay, keyboard support and a reduced motion mode.',

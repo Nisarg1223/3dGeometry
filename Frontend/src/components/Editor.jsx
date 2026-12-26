@@ -5,7 +5,7 @@ import { defaultsFor, TEXT_CONTROLS } from '../templates';
 const storageKey = (id) => `geokit_template_${id}`;
 const LABELS = { title: 'Artwork headline', quote: 'Testimonial', quote2: 'Second testimonial', author: 'Testimonial author', steps: 'Steps (comma separated)', social: 'Social buttons (comma separated)', art: 'Artwork image link', brand: 'Brand name', nav: 'Menu items', headline: 'Headline', body: 'Description', button: 'Button label', badge: 'Badge', note: 'Handwritten note', media: 'Photo or video links (comma separated)' };
 const PAGE_TABS = [['text','Hero'],['sections','Sections'],['style','Design'],['art','Artwork']];
-const SECTIONS = ['notes','optics','opticsBody','aperture','apertureBody','focus','focusBody','items','title','story','contact','email'];
+const SECTIONS = ['parts','notes','optics','opticsBody','aperture','apertureBody','focus','focusBody','items','title','story','contact','email'];
 const ART = ['travel','accent','highlight','zoom','tilt','motion','speed'];
 const PAGE_LABELS = {...LABELS, notes:'Step descriptions (separate with |)', optics:'02 · Optics heading',opticsBody:'Optics description',aperture:'03 · Aperture heading',apertureBody:'Aperture description',focus:'04 · Focus heading',focusBody:'Focus description', nav:'Three menu labels', items:'Cards (separate with |)', title:'Section heading', story:'Section description', contact:'Contact heading', email:'Contact email'};
 const PLACEMENT = ['scale', 'posX', 'posY'];
@@ -70,7 +70,7 @@ export default function Editor({ template }) {
   const { values, past, future } = state;
   const collection = template.layout === 'collection';
   const iris = template.layout === 'iris';
-  const chapterLabels = template.chapters ? Object.fromEntries(['optics','aperture','focus'].flatMap((key,i)=>{
+  const chapterLabels = template.id==='iris-01' ? {optics:'Assembly heading',parts:'Five parts in order (separate with |)',items:'Five callouts (separate with |)',notes:'Five benefits (separate with |)',aperture:'Aperture heading',apertureBody:'Aperture caption',focus:'Portrait heading',focusBody:'Portrait caption'} : template.chapters ? Object.fromEntries(['optics','aperture','focus'].flatMap((key,i)=>{
     const name = template.chapters[i+1];
     return [[key, `0${i+2} · ${name} heading`], [key+'Body', name+' description']];
   })) : {};
