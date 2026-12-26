@@ -1,3 +1,4 @@
+import { workflows } from './workflows';
 import { TEXT_CONTROLS, defaultsFor } from '.';
 
 export const categoryOf = (t) => t.category
@@ -34,8 +35,14 @@ export function promptFor(t) {
   if (t.layout === 'edition') return [
     `Build a responsive React landing page for ${v.brand} (${categoryOf(t)}).`,
     `Create original inline SVG artwork depicting ${t.artwork}. Use the ${v.composition} hero layout.`,
-    'Follow the hero with a grid of pipe-separated items, a detail section and a contact footer.',
-    'Connect the three navigation labels to those sections. The hero button scrolls to the grid.',
+    ...(workflows[t.artwork] ? [
+      `Pin a ${workflows[t.artwork][0]} demo below the hero. Animate the graphic in both directions as the visitor scrolls.`,
+      'Pair pipe-separated items with notes. Show the active title, description, numbered controls, progress bar and next button. Respect reduced motion.',
+      'Link the hero button to the demo. Follow with a detail section and a contact footer.',
+    ] : [
+      'Follow the hero with a grid of pipe-separated items, a detail section and a contact footer.',
+      'Connect the three navigation labels to those sections. The hero button scrolls to the grid.',
+    ]),
     'Use a mailto link, a back-to-top button and reduced-motion support. Stack columns on phones.',
     ...Object.keys(t.text).map(k => `${k}: ${v[k]}`),
     ...t.controls.map(c => `${c.label}: ${v[c.key]}`),

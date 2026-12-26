@@ -5,9 +5,9 @@ import { defaultsFor, TEXT_CONTROLS } from '../templates';
 const storageKey = (id) => `geokit_template_${id}`;
 const LABELS = { title: 'Artwork headline', quote: 'Testimonial', quote2: 'Second testimonial', author: 'Testimonial author', steps: 'Steps (comma separated)', social: 'Social buttons (comma separated)', art: 'Artwork image link', brand: 'Brand name', nav: 'Menu items', headline: 'Headline', body: 'Description', button: 'Button label', badge: 'Badge', note: 'Handwritten note', media: 'Photo or video links (comma separated)' };
 const PAGE_TABS = [['text','Hero'],['sections','Sections'],['style','Design'],['art','Artwork']];
-const SECTIONS = ['optics','opticsBody','aperture','apertureBody','focus','focusBody','items','title','story','contact','email'];
-const ART = ['accent','highlight','zoom','tilt','motion','speed'];
-const PAGE_LABELS = {...LABELS, optics:'02 · Optics heading',opticsBody:'Optics description',aperture:'03 · Aperture heading',apertureBody:'Aperture description',focus:'04 · Focus heading',focusBody:'Focus description', nav:'Three menu labels', items:'Cards (separate with |)', title:'Section heading', story:'Section description', contact:'Contact heading', email:'Contact email'};
+const SECTIONS = ['notes','optics','opticsBody','aperture','apertureBody','focus','focusBody','items','title','story','contact','email'];
+const ART = ['travel','accent','highlight','zoom','tilt','motion','speed'];
+const PAGE_LABELS = {...LABELS, notes:'Step descriptions (separate with |)', optics:'02 · Optics heading',opticsBody:'Optics description',aperture:'03 · Aperture heading',apertureBody:'Aperture description',focus:'04 · Focus heading',focusBody:'Focus description', nav:'Three menu labels', items:'Cards (separate with |)', title:'Section heading', story:'Section description', contact:'Contact heading', email:'Contact email'};
 const PLACEMENT = ['scale', 'posX', 'posY'];
 const EFFECTS = ['speed', 'glow'];
 const TABS = [['text', 'Text'], ['object', '3D object'], ['scene', 'Position & motion']];
@@ -135,9 +135,10 @@ export default function Editor({ template }) {
           {writing ? <fieldset><legend>{tab === 'sections' ? (iris ? 'Scroll chapters' : 'Details and contact') : 'Words'}</legend>{words.map((key) => (
             <label key={key} className="field">
               <span>{chapterLabels[key] ?? (page ? PAGE_LABELS : LABELS)[key]}</span>
-              {(['body','items','story'].includes(key) || key.endsWith('Body'))
+              {(['body','items','notes','story'].includes(key) || key.endsWith('Body'))
                 ? <textarea rows="4" value={values[key]} onChange={(e) => change(key, e.target.value)} />
                 : <input type="text" value={values[key]} onChange={(e) => change(key, e.target.value)} />}
+              {template.category === 'SaaS & AI' && key === 'items' && <small>Separate step headings with | and match their order in the descriptions.</small>}
               {collection && key === 'items' && <small>Use Name / Details for each card. Separate cards with |.</small>}
               {key === 'nav' && <small>Separate items with commas.</small>}
             </label>
