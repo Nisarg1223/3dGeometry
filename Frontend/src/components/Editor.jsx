@@ -4,6 +4,10 @@ import { defaultsFor, TEXT_CONTROLS } from '../templates';
 
 const storageKey = (id) => `geokit_template_${id}`;
 const LABELS = { title: 'Artwork headline', quote: 'Testimonial', quote2: 'Second testimonial', author: 'Testimonial author', steps: 'Steps (comma separated)', social: 'Social buttons (comma separated)', art: 'Artwork image link', brand: 'Brand name', nav: 'Menu items', headline: 'Headline', body: 'Description', button: 'Button label', badge: 'Badge', note: 'Handwritten note', media: 'Photo or video links (comma separated)' };
+const PAGE_TABS = [['text','Hero'],['sections','Sections'],['style','Design'],['art','Artwork']];
+const SECTIONS = ['items','title','story','contact','email'];
+const ART = ['accent','highlight','zoom','tilt','motion','speed'];
+const PAGE_LABELS = {...LABELS, nav:'Three menu labels', items:'Cards (separate with |)', title:'Section heading', story:'Section description', contact:'Contact heading', email:'Contact email'};
 const PLACEMENT = ['scale', 'posX', 'posY'];
 const EFFECTS = ['speed', 'glow'];
 const TABS = [['text', 'Text'], ['object', '3D object'], ['scene', 'Position & motion']];
@@ -58,10 +62,17 @@ function Control({ control: c, value, onChange }) {
 
 export default function Editor({ template }) {
   // `past` holds earlier versions for Undo; `last` merges one drag or typing run into one step.
-  const [state, setState] = useState(() => ({ values: load(template), past: [], last: null }));
+  const [state, setState] = useState(() => ({ values: load(template), past: [], future: [], last: null }));
   const [tab, setTab] = useState('text');
   const [replay, setReplay] = useState(0);
-  const { values, past } = state;
+  const [expanded, setExpanded] = useState(false);
+  const [phone, setPhone] = useState(false);
+  const { values, past, future } = state;
+  const page = template.layout === 'edition';
+  const words = Object.keys(template.text).filter(k => !page || SECTIONS.includes(k) === (tab === 'sections'));
+  const groups = page ? [[tab === 'art' ? 'Illustration and motion' : 'Page style',
+    template.controls.filter(c => ART.includes(c.key) === (tab === 'art'))]] : groupsFor(tab, template.controls);
+  const writing = tab === 'text' || tab === 'sections';
   const defaults = defaultsFor(template);
 
   // Takes one key and value, or an object of several (used when dragging text).
@@ -71,20 +82,23 @@ export default function Editor({ template }) {
     return {
       values: { ...s.values, ...patch },
       past: s.last === step ? s.past : [...s.past.slice(-49), s.values],
-      last: step,
+      last: step, future: [],
     };
   });
   const endStep = () => setState((s) => ({ ...s, last: null }));
   const undo = () => setState((s) => (s.past.length
-    ? { values: s.past.at(-1), past: s.past.slice(0, -1), last: null } : s));
+    ? { values: s.past.at(-1), past: s.past.slice(0, -1), future: [...s.future, s.values], last: null } : s));
 
-  const tabKeys = tab === 'text'
+  const redo = () => setState(s => s.future.length
+    ? { values:s.future.at(-1), past:[...s.past, s.values], future:s.future.slice(0,-1), last:null } : s);
+
+  const tabKeys = page && writing ? words : tab === 'text'
     ? [...Object.keys(template.text), ...TEXT_CONTROLS.flatMap(([, list]) => list.map((c) => c.key))]
-    : groupsFor(tab, template.controls).flatMap(([, list]) => list.map((c) => c.key));
+    : groups.flatMap(([, list]) => list.map((c) => c.key));
   const reset = (keys) => setState((s) => ({
     values: { ...s.values, ...Object.fromEntries(keys.map((k) => [k, defaults[k]])) },
     past: [...s.past.slice(-49), s.values],
-    last: null,
+    last: null, future: [],
   }));
   const isChanged = (keys) => keys.some((k) => values[k] !== defaults[k]);
 
@@ -93,35 +107,39 @@ export default function Editor({ template }) {
   }, [template.id, values]);
 
   return (
-    <main className="editor">
-      <section className="canvas">
+    <main className={expanded ? "editor expanded" : "editor"}>
+      <section className={phone ? "canvas phone" : "canvas"}>
         <TemplatePreview template={template} values={values} onChange={change} onDragEnd={endStep} replay={replay} />
       </section>
       <aside className="panel" onPointerUp={endStep} onBlur={endStep}>
         <div className="panel-head">
           <h2>{template.name}</h2>
+          {page && <div className="view-tools">
+            <button className="phone-switch" aria-pressed={phone} onClick={() => setPhone(!phone)}>Phone preview</button>
+            <button aria-pressed={expanded} onClick={() => setExpanded(!expanded)}>{expanded ? "Edit" : "Expand"}</button>
+          </div>}
         </div>
         <div className="tabs">
-          {TABS.filter(([id]) => template.layout !== 'auth' || id !== 'scene').map(([id, label]) => (
+          {(page ? PAGE_TABS : TABS).filter(([id]) => template.layout !== 'auth' || id !== 'scene').map(([id, label]) => (
             <button type="button" key={id} aria-pressed={tab === id} onClick={() => setTab(id)}>{label}</button>
           ))}
         </div>
         <div className="panel-body" key={tab}>
-          {tab === 'text' ? <fieldset><legend>Words</legend>{Object.keys(template.text).map((key) => (
+          {writing ? <fieldset><legend>{tab === 'sections' ? 'Details and contact' : 'Words'}</legend>{words.map((key) => (
             <label key={key} className="field">
-              <span>{LABELS[key]}</span>
-              {key === 'body'
+              <span>{(page ? PAGE_LABELS : LABELS)[key]}</span>
+              {['body','items','story'].includes(key)
                 ? <textarea rows="4" value={values[key]} onChange={(e) => change(key, e.target.value)} />
                 : <input type="text" value={values[key]} onChange={(e) => change(key, e.target.value)} />}
               {key === 'nav' && <small>Separate items with commas.</small>}
             </label>
-          ))}</fieldset> : groupsFor(tab, template.controls).map(([title, list]) => (
+          ))}</fieldset> : groups.map(([title, list]) => (
             <fieldset key={title}>
               <legend>{title}</legend>
               {list.map((c) => <Control key={c.key} control={c} value={values[c.key]} onChange={change} />)}
             </fieldset>
           ))}
-          {tab === 'text' && TEXT_CONTROLS.filter(([title]) => template.layout !== 'auth' || title === 'Text motion').map(([title, list]) => (
+          {!page && tab === 'text' && TEXT_CONTROLS.filter(([title]) => template.layout !== 'auth' || title === 'Text motion').map(([title, list]) => (
             <fieldset key={title}>
               <legend>{title}</legend>
               {list.filter((c) => c.key !== 'loadingWords' || values.textMotion === 'rotate')
@@ -129,11 +147,12 @@ export default function Editor({ template }) {
               {title === 'Text motion' && <button type="button" onClick={() => setReplay((n) => n + 1)}>Replay animation</button>}
             </fieldset>
           ))}
-          {tab === 'text' && template.layout !== 'auth' && <p className="hint">You can also hold the text in the preview and drag it.</p>}
+          {!page && tab === 'text' && template.layout !== 'auth' && <p className="hint">You can also hold the text in the preview and drag it.</p>}
           {tab === 'scene' && <p className="hint">Drag the object in the preview to rotate it.</p>}
         </div>
         <div className="panel-foot">
           <button type="button" onClick={undo} disabled={!past.length}>Undo</button>
+          <button type="button" onClick={redo} disabled={!future.length}>Redo</button>
           <button type="button" onClick={() => reset(tabKeys)} disabled={!isChanged(tabKeys)}>Reset this tab</button>
           <button type="button" onClick={() => reset(Object.keys(defaults))} disabled={!isChanged(Object.keys(defaults))}>Reset all</button>
         </div>

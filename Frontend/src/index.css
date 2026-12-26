@@ -1028,3 +1028,27 @@ input[type='range']::-moz-range-thumb {
 .layout-poster .tpl-head {
   text-shadow: 0 1px 6px #000, 0 0 12px #000;
 }
+.canvas.phone { width:min(390px,100%); margin-inline:auto; }
+.editor .panel-foot { gap:5px; padding:10px; }
+.editor .panel-foot button { padding-inline:4px; }
+.gallery .shot .edition {transition:transform .35s}
+@media (prefers-reduced-motion:no-preference) {
+  .shot:hover .edition {transform:scale(1.035)}
+}
+@media (max-width:600px) {
+  .bar:has(.share) button {margin-left:0; padding-inline:6px}
+  .bar:has(.share) {justify-content:space-between;gap:4px;padding:0 6px}
+  .bar:has(.share) .logo {font-size:14px}
+}
+.view-tools { display:flex; gap:4px; flex-shrink:0; }
+.panel-head h2 {overflow-wrap:anywhere}
+.editor.expanded { grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr) auto; }
+.editor.expanded .panel > :not(.panel-head) {display:none}
+.editor.expanded .panel-head {padding-block:6px}
+@media (max-width:650px) {
+  .view-tools .phone-switch {display:none}
+  .canvas.phone {width:100%}
+}
+@media (max-width:360px) {
+  .bar:has(.share) button {font-size:11px;padding-inline:4px}
+}

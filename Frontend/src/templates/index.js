@@ -1,3 +1,4 @@
+import { EDITIONS } from './editions';
 import { AUTH } from './auth';
 
 // One entry per template: page text, then controls for the 3D object inside it.
@@ -217,7 +218,7 @@ TEMPLATES.push(...MEDIA.map(([id, name, brand, badge, headline, body, button, no
   ],
 })));
 
-TEMPLATES.push(...AUTH);
+TEMPLATES.push(...AUTH, ...EDITIONS);
 
 // Position, look and motion of the text block, shared by every template.
 export const TEXT_CONTROLS = [
