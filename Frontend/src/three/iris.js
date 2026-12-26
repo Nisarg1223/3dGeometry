@@ -62,6 +62,25 @@ function glass() {
 export function ramp(p, start, end) {
   return smooth(Math.max(0, Math.min(1, (p - start) / (end - start))));
 }
+// Match the engraved ring in the 1024px portrait, including the perspective
+// magnification of the front rim at z = 1.07.
+export function portraitPose(aspect, p) {
+  const vertical = aspect < 1.15;
+  const size = vertical ? Math.min(aspect, 0.73) : Math.min(aspect * 0.63, 0.99);
+  const u = 410 / 1024,
+    v = 690 / 1024;
+  const pull = ramp(p, 8.84, 10);
+  const target = (((2 * 142) / 1024) * size * (18 - 1.07)) / (18 * 1.17);
+  const scale = T.MathUtils.lerp(Math.min(aspect, 1) * (vertical ? 0.69 : 0.763), target, pull);
+  const x = T.MathUtils.lerp(
+    vertical ? 0 : 0.12 * aspect,
+    (vertical ? 0 : aspect * 0.27) + (2 * u - 1) * size,
+    pull,
+  );
+  const y = T.MathUtils.lerp(vertical ? 0.14 : 0, (vertical ? 0.18 : 0) + (1 - 2 * v) * size, pull);
+  return { x, y, scale, size, zoom: scale / target, u, v };
+}
+
 export function createLens(host) {
   const canvas = document.createElement('canvas');
   const context = canvas.getContext('webgl2', { alpha: true, antialias: true });
@@ -265,23 +284,10 @@ export function createLens(host) {
       const scale = Math.min(1, a) * (vertical ? 0.34 : 0.54);
       const fit = ((vertical ? 1 : a) * 0.79) / (2 * gap + 1.22);
       const size = T.MathUtils.lerp(scale, Math.min(fit, vertical ? a * 0.205 : 0.397), spread);
-      const pull = ramp(p, 8.84, 10);
-      const frontSize = Math.min(a, 1) * (vertical ? 0.69 : 0.763);
-      const portraitScale = vertical ? Math.min(a * 1.05, 0.78) : Math.min(a * 0.63, 0.99);
-      const target = portraitScale * 0.153;
-      const view = inspect ? T.MathUtils.lerp(frontSize, target, pull) : size;
-      const centerX = vertical ? 0 : a * 0.41;
-      const centerY = vertical ? 0.39 : 0;
-      const x = inspect
-        ? T.MathUtils.lerp(
-            vertical ? 0 : 0.12 * a,
-            vertical ? -0.31 * portraitScale : a * 0.27 - 0.31 * portraitScale,
-            pull,
-          )
-        : centerX * (1 - move);
-      const y = inspect
-        ? T.MathUtils.lerp(vertical ? 0.14 : 0, vertical ? 0.06 : -0.19 * portraitScale, pull)
-        : centerY * (1 - move) - 0.125 * move * (1 - spread);
+      const pose = portraitPose(a, p);
+      const view = inspect ? pose.scale : size;
+      const x = inspect ? pose.x : (vertical ? 0 : a * 0.41) * (1 - move);
+      const y = inspect ? pose.y : (vertical ? 0.39 : 0) * (1 - move) - 0.125 * move * (1 - spread);
       root.position.set(x / view, y / view, 0);
       // At each integer stop the camera sits just ahead of the next assembly.
       const segment = Math.max(0, p - 3);

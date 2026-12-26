@@ -331,6 +331,7 @@
   );
 }
 .lens-story .iris-field {
+  overflow: clip;
   display: flex;
   position: relative;
   min-height: 0;
@@ -472,18 +473,18 @@
   left: var(--photo-x);
   top: var(--photo-y);
   height: var(--height);
-  aspect-ratio: 555/598;
-  transform: translate(-50%, -50%);
+  aspect-ratio: 1;
+  transform: translate(calc(-1 * var(--origin-x)), calc(-1 * var(--origin-y)));
   opacity: var(--photo, 0);
   overflow: hidden;
-  clip-path: inset(3.4% 0 0);
+
   pointer-events: none;
 }
 .lens-portrait img {
   display: block;
   height: 100%;
-  transform-origin: 34% 59.5%;
-  transform: scale(calc(1 + (1 - var(--pull)) * 3));
+  transform-origin: var(--origin-x) var(--origin-y);
+  transform: scale(var(--photo-scale));
 }
 .lens-story.lens-vertical .iris-copy {
   width: 100%;

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { createLens, ramp } from '../three/iris';
+import { createLens, portraitPose, ramp } from '../three/iris';
 import portrait from './photographer.webp?inline';
 
 const stops = [0, 1.96, 3, 4, 5, 6, 7, 8.55, 10];
@@ -62,19 +62,19 @@ export default function LensStory({ template, values: v }) {
       css('expand', ramp(p, 0.65, 1.65) * (1 - ramp(p, 2.05, 2.77)));
       css('slide', (1 - ramp(t, -0.46, -0.06)) * 18 + 'px');
       css('iris', ramp(p, 7.94, 8.34) * (1 - ramp(p, 8.85, 9.16)));
-      const pull = ramp(p, 8.84, 10);
-      css('pull', pull);
       css('photo', ramp(p, 9.12, 9.87));
       css('caption', ramp(p, 9.57, 10));
       css('visible', (1 - ramp(p, 7.59, 7.84) + ramp(p, 7.85, 8.11)) * (1 - ramp(p, 9.38, 9.99)));
       const aspect = box.clientWidth / box.clientHeight;
       const vertical = aspect < 1.15;
       el.classList.toggle('lens-vertical', vertical);
-      const height =
-        (vertical ? Math.min(1.05 * aspect, 0.78) : Math.min(0.63 * aspect, 0.99)) * box.clientHeight;
-      css('height', height + 'px');
-      css('photo-x', vertical ? '50%' : '63.5%');
-      css('photo-y', vertical ? 47 - (9.5 * height) / box.clientHeight + '%' : '50%');
+      const pose = portraitPose(aspect, p);
+      css('height', pose.size * box.clientHeight + 'px');
+      css('photo-x', 50 * (1 + pose.x / aspect) + '%');
+      css('photo-y', 50 * (1 - pose.y) + '%');
+      css('origin-x', pose.u * 100 + '%');
+      css('origin-y', pose.v * 100 + '%');
+      css('photo-scale', pose.zoom);
       const points = model?.draw(p, values);
       if (p < 1.12 || p > 2.37) return;
       arrows.forEach((node, i) => {
