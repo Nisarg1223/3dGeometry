@@ -43,7 +43,7 @@ export default function TemplatePreview({ template, values, onChange, onDragEnd,
     onDragEnd();
   };
 
-  if (template.layout === 'iris') return <Iris values={values} />;
+  if (template.layout === 'iris') return <Iris template={template} values={values} />;
   if (template.layout === 'collection') return <Collection template={template} values={values} />;
   if (template.layout === 'edition') return <Edition template={template} values={values} />;
   if (template.layout === 'auth') return <AuthStage template={template} values={values} replay={replay} />;

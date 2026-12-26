@@ -275,3 +275,32 @@
 .iris-copy button:focus-visible {
   outline-offset: -2px;
 }
+
+.iris-scroll[data-model='solenne'] .iris-copy h1 {
+  font-family: Georgia,serif;
+  font-style: italic;
+  letter-spacing: -.05em;
+}
+.iris-scroll[data-model='pulsepad'] .iris-frame i {
+  border-radius: 18%;
+  transform: rotate(-12deg);
+}
+.iris-scroll[data-model='vectorfx'] .iris-copy h1 {
+  font-weight: 850;
+  font-style: italic;
+}
+.iris-scroll[data-model='vela'] .iris-frame {
+  background-image: radial-gradient(ellipse at 72% 46%,#264c8e55,transparent 66%),
+    radial-gradient(#ffffff50 .7px,transparent 1px),radial-gradient(#ffffff2a .8px,transparent 1px);
+  background-size:auto, 79px 107px, 113px 67px;
+}
+.iris-scroll[data-model='gimbal'] .iris-frame i {transform:skewX(-25deg);box-shadow:.24em .12em var(--type)}
+.iris-scroll[data-model] .iris-stage.schematic:after {
+  content: '3D preview requires WebGL 2';
+  background: none;
+  box-shadow: none;
+  transform: none;
+  aspect-ratio: auto;
+  font: 13px/1.5 monospace;
+  text-align: center;
+}
