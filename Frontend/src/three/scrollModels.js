@@ -83,6 +83,15 @@ function vela({ root, accent, finish, silver, dark }) {
   }
   ball(dish, accent, 0.079, 0, 0.67, 0);
   const hinges = [];
+  const receiver = ball(dish, silver, 0.035, 0, 0.745, 0);
+  const antenna = group(root, 0.35, 0.55, -0.3);
+  tube(antenna, silver, 0.015, 0.64, 0, 0.31, 0);
+  ball(antenna, dark, 0.04, 0, 0.65, 0);
+  for (const x of [-0.26, 0.26]) {
+    const port = tube(root, dark, 0.124, 0.08, x, -0.25, 0.57);
+    port.rotation.x = pi / 2;
+    hoop(root, silver, 0.117, 0.012, x, -0.25, 0.615);
+  }
   for (const side of [-1, 1]) {
     const arm = group(root);
     arm.rotation.y = side < 0 ? pi : 0;
@@ -100,12 +109,20 @@ function vela({ root, accent, finish, silver, dark }) {
         }
     }
   }
+  const cell = group(hinges[0], 0.55, 0, 0);
   return (p, k, v) => {
     const fold = k(2.44, 0, 0.14, 0) + (1 - v.separation) * k(0, 1.8, 1.4, 1);
-    hinges.forEach((h) => (h.rotation.y = fold));
+    hinges.forEach((h, i) => (h.rotation.y = fold + (i ? 1 : -1) * 0.28 * Math.sin(Math.min(1, p) * pi)));
+    const orbit = k(0, 0, 0, v.action);
+    root.position.y = k(0, -0.05, -0.22, 0.11) + 0.12 * Math.sin(orbit * tau);
     dish.rotation.x = k(0.32, 0.2, v.opening, 0.25);
-    root.rotation.set(k(0.36, 0.12, 0.58, 0.32), k(-0.49, 0.1, -0.64, 0.32), k(-0.43, 0.08, 0.48, -0.26));
-    root.scale.setScalar(k(0.4, 0.295, 0.31, 0.29));
+    root.rotation.set(
+      k(0.36, 0.12, 0.58, 0.32),
+      k(-0.49, 0.1, -0.64, 0.32) + orbit * tau,
+      k(-0.43, 0.08, 0.48, -0.26) + orbit * 0.45,
+    );
+    root.scale.setScalar(k(0.403, 0.29, 0.367, 0.22));
+    return [cell, receiver, hinges[1]];
   };
 }
 
@@ -122,6 +139,14 @@ function pulsepad({ root, accent, finish, silver, dark }) {
     box(root, accent, 0.14, 0.33, 0.34, 0.02, x, 0.25, z);
     box(root, accent, 0.34, 0.33, 0.14, 0.02, x, 0.25, z);
     const key = group(root, x, 0.46, z);
+
+    const spring = new T.CatmullRomCurve3(
+      Array.from(
+        { length: 50 },
+        (_, j) => new T.Vector3(0.155 * Math.cos(j * 0.52), 0.14 + j * 0.006, 0.155 * Math.sin(j * 0.52)),
+      ),
+    );
+    mesh(root, new T.TubeGeometry(spring, 50, 0.012, 5, false), silver, x, 0, z);
     box(key, i === 3 || i === 12 ? accent : i > 12 ? finish : ivory, 0.765, 0.39, 0.765, 0.09);
     const c = document.createElement('canvas');
     c.width = c.height = 96;
@@ -141,17 +166,22 @@ function pulsepad({ root, accent, finish, silver, dark }) {
     decal.rotation.x = -pi / 2;
     keys.push(key);
   }
+  const stem = group(root, -0.415, 0.32, 0.415);
+  const plate = group(root, 1.26, 0.07, 1.26);
   return (p, k, v) => {
     keys.forEach((key, i) => {
       const diagonal = (i % 4) + Math.floor(i / 4);
       key.position.y =
         0.37 +
-        k(0, v.separation, 0, 0) +
+        k(0, v.separation, 0, 0) * (p < 1 ? smooth((p - diagonal * 0.055) / 0.66) : 1) -
+        (i === v.action ? 0.145 : 0) * k(0, 0, 0, 1) +
         k(0, 0, v.opening, 0) * (0.5 + 0.5 * Math.cos(1.32 * diagonal - p * 9));
     });
-    root.position.y = k(0, -0.17, -0.07, 0);
-    root.rotation.set(k(0.86, 0.39, 0.68, 1.35), k(-0.5, 0.48, -0.36, 0.08), 0);
-    root.scale.setScalar(k(0.365, 0.34, 0.35, 0.43));
+    root.position.y = k(0, -0.16, -0.11, 0);
+    root.rotation.order = 'XYZ';
+    root.rotation.set(k(0.86, 0.31, 0.64, pi / 2), k(-0.5, 0.48, -0.36, 0), 0);
+    root.scale.setScalar(k(0.365, 0.34, 0.36, 0.45));
+    return [...keys, stem, plate];
   };
 }
 
@@ -171,7 +201,7 @@ function solenne({ root, accent, finish, dark }) {
   tube(root, brass, 0.43, 0.13, 0, 0.02, 0);
   const bulb = metal(0xfff4df, 0.01, 0.35);
   bulb.emissive.set(0xffbd68);
-  ball(root, bulb, 0.55, 0, 0.68, 0);
+  const globe = ball(root, bulb, 0.55, 0, 0.68, 0);
   const light = attach(root, new T.PointLight(0xffac53, 1, 4), 0, 0.77, 0);
   finish.metalness = 0.33;
   accent.metalness = 0.45;
@@ -186,22 +216,29 @@ function solenne({ root, accent, finish, dark }) {
           w = 0.13 + 0.56 * Math.sin(pi * t) ** 0.78;
         return [a * w, t * (1.8 - layer * 0.36), 0.55 * Math.sin(t * pi) - 0.19 * a * a * w];
       });
-      petals.push({ pivot, layer });
+      petals.push({ pivot, layer, i, tip: group(pivot, 0, 1.72 - layer * 0.36, 0.04) });
     }
   return (p, k, v) => {
     petals.forEach(
-      ({ pivot, layer }) => (pivot.rotation.x = k(0.14, v.separation, 0.69, 0.25) * (layer ? 0.53 : 1)),
+      ({ pivot, layer, i }) =>
+        (pivot.rotation.x =
+          (p < 1
+            ? T.MathUtils.lerp(0.14, v.separation, smooth((p - i * 0.043 - layer * 0.15) / 0.63))
+            : k(0.14, v.separation, 0.85, 0.24 + 0.44 * v.action)) * (layer ? 0.53 : 1)),
     );
-    const power = k(0.04, 0.18, v.opening, 0.35);
+    const power = k(0.04, 0.18, v.opening, v.action * v.opening);
     bulb.emissiveIntensity = power;
-    light.intensity = power * 1.7;
-    root.rotation.set(k(0.13, 0.49, 0.77, 0.07), p * 1.3, 0);
-    root.scale.setScalar(k(0.49, 0.405, 0.46, 0.51));
+    light.intensity = power * 2.7;
+    root.rotation.set(k(0.13, 0.49, 1.49, 0.055), p * 1.3, 0);
+    root.position.y = k(0, 0, -0.02, -0.05);
+    root.scale.setScalar(k(0.49, 0.405, 0.46, 0.465));
+    return [petals[3].tip, globe, petals[6].tip];
   };
 }
 
 function gimbal({ root, accent, finish, silver, dark }) {
-  const rings = [root];
+  const rings = [root],
+    pins = [];
   for (let i = 0; i < 3; i++) {
     const frame = group(rings[i]),
       r = 1.68 - i * 0.38;
@@ -211,7 +248,8 @@ function gimbal({ root, accent, finish, silver, dark }) {
       const axle = group(frame);
       axle.rotation.z = i === 1 ? pi / 2 : 0;
       tube(axle, dark, 0.066, 0.42, 0, side * (r - 0.19), 0);
-      ball(axle, accent, 0.126, 0, side * r, 0);
+      const pin = ball(axle, accent, 0.126, 0, side * r, 0);
+      if (side === (i === 2 ? -1 : 1)) pins.push(pin);
     }
     rings.push(frame);
   }
@@ -227,9 +265,15 @@ function gimbal({ root, accent, finish, silver, dark }) {
     rings[1].rotation.set(k(0.46, 0, -0.66, 0.28), k(0.27, 0, 0.34, -0.38), 0);
     rings[2].rotation.y = k(1.16, 0, 0.67, 1.24) + offset;
     rings[3].rotation.x = k(1.05, 0, -1.14, 0.91) - offset;
-    rotor.rotation.y = (p * tau * v.opening) / 3;
+    const bank = k(0, 0, 0, v.action);
+    rings[1].rotation.x += bank * pi;
+    rings[2].rotation.y -= bank * pi * 1.4;
+    rings[3].rotation.x += bank * tau;
+    rotor.rotation.y = (p * tau * v.opening) / 3 + bank * tau;
+    rings[1].rotation.z = Math.sin(p * pi) * 0.36;
     root.rotation.z = k(-0.24, 0, 0.51, -0.64);
-    root.scale.setScalar(k(0.49, 0.51, 0.53, 0.5));
+    root.scale.setScalar(k(0.465, 0.49, 0.55, 0.445));
+    return pins;
   };
 }
 
@@ -268,6 +312,10 @@ function vectorfx({ root, accent, finish, silver, dark }) {
   ]);
   hoop(lip, accent, 1.151, 0.026, 0, 0, 0.58);
   for (let i = 0; i < 7; i++) hoop(housing, dark, 0.89 + i * 0.024, 0.025, 0, 0, -1.24 + i * 0.073);
+  const attachment = group(housing, 0, 0.88, -1.2);
+  const intake = group(lip, 0, 1.15, 0.76);
+  radial(housing, 36, (pivot) => box(pivot, dark, 0.017, 0.019, 1.06, 0, 0, 1.145, -0.04));
+  radial(lip, 48, (pivot) => ball(pivot, dark, 0.015, 0, 1.162, 0.72));
   const shaft = tube(root, dark, 0.12, 1);
   shaft.rotation.x = pi / 2;
   const bladeMat = metal(0x9da5b4, 0.91, 0.32);
@@ -298,16 +346,22 @@ function vectorfx({ root, accent, finish, silver, dark }) {
     shaft.scale.y = fan.position.z - shaftEnd;
     shaft.position.z = (fan.position.z + shaftEnd) / 2;
     lip.position.z = 1.32 * spread;
-    fan.rotation.z = (p * v.opening * tau) / 3;
-    root.rotation.set(k(-0.25, 0.15, 0, 0.26), k(-0.68, -1.2, 0, 1.1), k(0.13, -0.2, 0, -0.27), 'YXZ');
+    fan.rotation.z = (p * v.opening * tau) / 3 + k(0, 0, 0, v.action * tau * 1.8);
+    root.rotation.set(k(-0.25, 0.12, 0, 0), k(-0.68, -1.21, 0, -1.79), k(0.13, -0.16, 0, 0), 'YXZ');
     // Keep the exhaust inside the frame, even halfway through the turn.
     const angle = Math.abs(root.rotation.y);
     const extent = Math.max(
       1.17 * Math.cos(angle) + (1.14 + spread) * Math.sin(angle),
       0.74 * Math.cos(angle) + (1.77 + spread) * Math.sin(angle),
     );
-    root.scale.setScalar(Math.min(0.96 / extent, k(0.46, 0.31, 0.76, 0.44)));
+    root.scale.setScalar(Math.min(0.96 / extent, k(0.485, 0.328, 0.81, 0.395)));
+    return [intake, fan, attachment];
   };
+}
+
+function smooth(value) {
+  const t = T.MathUtils.clamp(value, 0, 1);
+  return t * t * (3 - 2 * t);
 }
 
 const builders = { vela, pulsepad, solenne, gimbal, vectorfx };
@@ -352,8 +406,16 @@ export function createScrollModel(host, id) {
       finish.color.set(v.coating);
       accent.color.set(v.accent);
       key.position.x = k(-3, 1, -2, 3);
-      pose(p, k, v);
+      const anchors = pose(p, k, v);
+      if (id === 'solenne') {
+        scene.environmentIntensity = k(0.82, 0.6, 0.34, 0.14 + v.action * 0.36);
+        key.intensity = k(2.8, 1.8, 0.4, 0.25 + v.action);
+      }
       renderer.render(scene, camera);
+      return anchors.map((obj) => {
+        const point = obj.getWorldPosition(new T.Vector3()).project(camera);
+        return [(point.x + 1) * 50, (1 - point.y) * 50];
+      });
     },
     dispose() {
       const materials = new Set();

@@ -1,3 +1,25 @@
+const details = {
+  vela: [
+    'The cells turn sunlight into electricity. | The feed collects radio waves reflected by the dish. | The hinge folds the outer panel against the inner panel for launch.',
+    'Use a star field and curved Earth horizon. End with a manual orbit tracker.',
+  ],
+  pulsepad: [
+    'The curved cap guides your fingertip. | The cross locks the cap onto the switch. | The plate keeps the switches aligned under pressure.',
+    'Use a print-inspired layout with a signal meter. End overhead with sixteen pressable keys and a row and column readout.',
+  ],
+  solenne: [
+    'The broad petals shade the table from direct glare. | Opal glass softens the bright point inside. | The smaller petals reflect amber light back toward the globe.',
+    'Stage the lamp in an arched alcove. Move from daylight to dusk, ending with a dimmer.',
+  ],
+  gimbal: [
+    'The outer pivot carries both inner rings. | This pin turns at right angles to the first. | The innermost pivot lets the rotor tilt inside its frame.',
+    'Frame the sculpture inside a graduated dial. End with a bank angle control.',
+  ],
+  vectorfx: [
+    'The rounded lip guides air into the fan. | The hub carries the twelve swept blades. | The tapered nozzle directs air out behind the engine.',
+    'Use a wind tunnel with streamlines. End in profile with an interactive throttle.',
+  ],
+};
 import { iris } from './iris';
 
 // Reuse IRIS's four chapter slots so exports, history and live editing work
@@ -10,11 +32,12 @@ function story(id, name, brand, badge, palette, controls, sequence, frames) {
     id,
     name,
     model: id,
-    sequence,
+    sequence: sequence + ' ' + details[id][1],
     chapters: frames.map((f) => f[0]),
     labels: frames.map((f) => f[1]),
     text: {
       brand,
+      notes: details[id][0],
       badge,
       headline: name,
       body,
@@ -56,28 +79,24 @@ export const scrollModels = [
     ['Solar cells', ['Wing extension', 0.65, 1.1, 1], ['Dish tilt', 0, 0.8, 0.45]],
     'Model a foil-wrapped satellite with twin hinged solar arrays. Extend the wings, tilt the parabolic antenna, then rotate into a sun-facing orbit.',
     [
-      [
-        'Launch',
-        'BUS 07',
-        'A small observatory travels folded tight. Scroll to follow its first moments in orbit.',
-      ],
+      ['Launch', 'BUS 07', 'From a folded launch configuration to the first downlink over Earth.'],
       [
         'Deploy',
         '02 WINGS',
-        'Reach for sunlight.',
+        'Array deployment',
         'The outer panels swing out from the hinges, doubling the span of the solar wings.',
       ],
       [
         'Signal',
         '01 DISH',
-        'Find Earth.',
+        'First contact',
         'The antenna tilts toward the ground station. Three slender struts hold the receiver above the dish.',
       ],
       [
         'Orbit',
         'SUN SIDE',
-        'On station.',
-        'The spacecraft rolls into its working position with both arrays facing the light.',
+        'Orbit tracker',
+        'Turn the satellite through one full rotation above the horizon.',
       ],
     ],
   ),
@@ -94,20 +113,20 @@ export const scrollModels = [
       [
         'Switch',
         '16 STEMS',
-        'Under the caps.',
+        'Switch stack',
         'The keycaps lift together, exposing a grid of individual switch stems above the plate.',
       ],
       [
         'Wave',
         '04 ROWS',
-        'A ripple of keys.',
+        'Wave test',
         'One diagonal rises as the previous one falls. Move the scroll wheel slowly to follow the wave.',
       ],
       [
         'Return',
         'HOME ROW',
-        'Settle in.',
-        'The switches line up and each cap drops into place, ready for the next sequence.',
+        'Key test',
+        'Press any key to locate it in the matrix. Press it again to release.',
       ],
     ],
   ),
@@ -128,21 +147,16 @@ export const scrollModels = [
       [
         'Bloom',
         'OUTER SHADE',
-        'Open slowly.',
+        'The shade',
         'Six outer petals swing away from the centre. The smaller petals follow, revealing the globe.',
       ],
       [
         'Glow',
         'OPAL GLASS',
-        'A pool of light.',
+        'From above',
         'The globe warms to amber. Its reflection travels along the curved inner face of each petal.',
       ],
-      [
-        'Dusk',
-        'LOW LIGHT',
-        'Settle into dusk.',
-        'The shade gathers around the light again, leaving a narrow opening above the globe.',
-      ],
+      ['Dusk', 'LOW LIGHT', 'After dusk', 'Adjust the glow and watch the shade gather around the globe.'],
     ],
   ),
   story(
@@ -162,20 +176,20 @@ export const scrollModels = [
       [
         'Align',
         'COMMON PLANE',
-        'Perfect circles.',
+        'The pivots',
         'The gimbals swing into one plane. A pair of pins joins each ring to the next.',
       ],
       [
         'Rotor',
         'CENTRAL AXLE',
-        'Spin the core.',
+        'The spindle',
         'The faceted rotor turns on its spindle while the outer frame tips away.',
       ],
       [
         'Bank',
         'FREE MOTION',
-        'Three directions.',
-        'The rings separate into distinct planes, keeping their shared centre in view.',
+        'Bank angle',
+        'Turn the outer frame and follow the central rotor through three planes.',
       ],
     ],
   ),
@@ -192,20 +206,20 @@ export const scrollModels = [
       [
         'Casing',
         '03 STAGES',
-        'Peel it back.',
+        'Section view',
         'The inlet lip, fan and outer housing separate along the drive shaft.',
       ],
       [
         'Spin',
         '12 BLADES',
-        'Follow the spiral.',
+        'Fan face',
         'The swept blades turn around a striped spinner. Reverse the scroll to see the twist in each blade.',
       ],
       [
         'Thrust',
         'REASSEMBLED',
-        'Into the flow.',
-        'The cowling slides into place and the assembly banks to reveal its tapered exhaust.',
+        'Exhaust',
+        'Move the throttle to turn the fan and trace the flow through the nozzle.',
       ],
     ],
   ),

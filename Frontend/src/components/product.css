@@ -1,0 +1,709 @@
+.product-scroll {
+  height: 100%;
+  overflow: auto;
+  container-type: size;
+  scrollbar-width: none;
+  overflow-anchor: none;
+  overscroll-behavior: contain;
+  background: var(--paper);
+  color: var(--ink);
+}
+.product-screen {
+  position: sticky;
+  top: 0;
+  height: 100%;
+  overflow: hidden;
+  isolation: isolate;
+  font:
+    clamp(12px, 1.5cqw, 21px)/1.45 Arial,
+    sans-serif;
+  --stroke: color-mix(in srgb, currentColor 24%, transparent);
+}
+.product-screen button {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  color: inherit;
+  padding: 0;
+  cursor: pointer;
+}
+.product-screen button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.product-screen :is(small, nav, .advance, output, label) {
+  font: 500 clamp(10px, 1.13cqw, 16px)/1.35 monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+}
+.product-screen header,
+.product-screen nav,
+.product-text,
+.product-model,
+.product-line {
+  position: absolute;
+}
+.product-screen header {
+  top: 5%;
+  left: 5%;
+  width: 90%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1em;
+}
+.product-screen header small {
+  text-align: right;
+}
+.product-screen header strong {
+  font-size: 1.27em;
+  letter-spacing: -0.04em;
+}
+.product-screen nav {
+  display: flex;
+  gap: 2.4em;
+  bottom: 5%;
+  left: 5%;
+  z-index: 3;
+}
+.product-screen nav button {
+  font: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  opacity: 0.6;
+  min-height: 30px;
+}
+.product-screen nav button:is([aria-current], :hover) {
+  opacity: 1;
+  color: var(--spot);
+}
+.product-model {
+  width: 57%;
+  height: 74%;
+  right: 2%;
+  top: 13%;
+  isolation: isolate;
+  pointer-events: none;
+}
+.product-model canvas {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+.product-model.no-model {
+  background: center/contain no-repeat var(--fallback);
+  display: grid;
+  place-items: end center;
+}
+.no-model:after {
+  content: '3D requires WebGL 2';
+  font: 12px monospace;
+  background: var(--paper);
+  padding: 5px;
+}
+.product-screen .p-pin,
+.product-screen .pad-key {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  z-index: 2;
+  pointer-events: auto;
+}
+.product-screen .p-pin {
+  font: bold clamp(11px, 1.15cqw, 16px) monospace;
+  background: #fff;
+  color: #141416;
+  box-shadow: 0 0 0 4px #0002;
+  border: 1px solid #141416;
+  border-radius: 50%;
+  width: 2.05em;
+  aspect-ratio: 1;
+  opacity: var(--pins, 0);
+}
+.product-screen .p-pin[aria-pressed='true'] {
+  background: #101216;
+  color: white;
+  box-shadow: 0 0 0 3px var(--spot);
+}
+.product-screen .pad-key {
+  width: min(17%, 12cqh);
+  aspect-ratio: 1;
+  border-radius: 15%;
+}
+.product-screen .pad-key:is(:hover, [aria-pressed='true']) {
+  background: #fa562844;
+  box-shadow: inset 0 0 0 2px var(--spot);
+}
+.product-model [inert],
+.no-model button {
+  display: none;
+}
+.product-text {
+  width: 34%;
+  left: 5%;
+  top: 49%;
+  transform: translateY(calc(-50% + var(--lift, 0px)));
+  opacity: var(--reveal, 1);
+  max-height: 72%;
+  overflow: auto;
+  scrollbar-width: thin;
+  overflow-wrap: anywhere;
+  padding: 4px;
+}
+.product-text h1 {
+  font:
+    500 min(6.3cqw, 10cqh)/0.98 Arial,
+    sans-serif;
+  letter-spacing: -0.07em;
+  margin: 0.24em 0 0.32em;
+}
+.product-text small {
+  color: var(--spot);
+}
+.product-text p {
+  max-width: 36ch;
+}
+.product-screen .advance {
+  display: block;
+  margin-top: 1.65em;
+  border-bottom: 1px solid;
+  padding: 0.4em 0;
+}
+.product-screen .advance:hover {
+  color: var(--spot);
+}
+.product-text :is(label, output) {
+  display: block;
+  margin-top: 2em;
+}
+.product-text label output {
+  float: right;
+  margin: 0;
+}
+.product-text input {
+  width: 100%;
+  accent-color: var(--spot);
+  display: block;
+  margin-top: 1em;
+  cursor: ew-resize;
+}
+.product-line {
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  background: var(--spot);
+  width: calc(var(--progress) * 100%);
+}
+.part-key {
+  font-size: 0.9em;
+  margin-top: 1.3em;
+}
+.part-key > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5em 1em;
+  margin-bottom: 0.8em;
+}
+.part-key button {
+  font-weight: bold;
+  padding: 0.25em 0;
+  border-bottom: 1px solid transparent;
+}
+.part-key button[aria-pressed='true'] {
+  border-color: currentColor;
+  color: var(--spot);
+}
+/* VELA — orbital operations */
+.vela .product-screen {
+  background: radial-gradient(ellipse at 70% 64%, #14458a80, transparent 60%);
+}
+.mission-stars,
+.mission-track,
+.mission-horizon,
+.wind-field {
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+}
+.mission-stars {
+  inset: -20%;
+  background:
+    radial-gradient(#fff8 0.75px, transparent 1px) 0 0/91px 67px,
+    radial-gradient(#fff6 0.5px, transparent 1px) 13px 7px/43px 71px,
+    radial-gradient(#fff4 0.8px, transparent 1px) 7px 26px/131px 113px;
+  transform: translate(calc(var(--phase) * 2%), calc(var(--phase) * -3%)) rotate(-13deg);
+}
+.mission-track {
+  width: 100%;
+  height: 100%;
+  opacity: calc(0.17 + var(--phase) * 0.24);
+}
+.mission-track g {
+  opacity: clamp(0, (var(--phase) - 1.3) * 2, 1);
+}
+.mission-horizon {
+  width: 130%;
+  left: -12%;
+  bottom: calc(-17% + var(--phase) * 4%);
+  transform: rotate(calc(-7deg + var(--phase) * 3deg));
+  filter: drop-shadow(0 -5px 13px #459bff88);
+}
+.vela .product-screen nav {
+  left: auto;
+  right: 2%;
+  top: 36%;
+  bottom: auto;
+  flex-direction: column;
+  gap: 1.4em;
+}
+.vela nav span {
+  display: none;
+}
+.vela nav button {
+  border-left: 2px solid;
+  padding-left: 0.8em;
+}
+.vela header strong:before {
+  content: '✦';
+  color: var(--spot);
+  margin-right: 0.6em;
+}
+.vela .product-model {
+  right: 7%;
+  width: 53%;
+  height: 69%;
+  top: 14%;
+}
+.vela .product-text {
+  top: 44%;
+}
+.vela .product-screen[data-step='0'] h1 {
+  font-size: min(8cqw, 13cqh);
+  letter-spacing: -0.06em;
+}
+.vela .product-text small:before {
+  content: '● ';
+  font-size: 0.8em;
+}
+/* PULSE — print and switch matrix */
+.pulsepad .product-screen {
+  background: radial-gradient(#16171924 0.7px, transparent 0.9px) 0 0/14px 14px;
+}
+.pulsepad .product-model {
+  left: 1%;
+  width: 56%;
+}
+.pulsepad .product-model:before {
+  content: '';
+  position: absolute;
+  inset: 64% 14% 7%;
+  border-radius: 50%;
+  background: #27231536;
+  filter: blur(3cqw);
+}
+.pulsepad .product-text {
+  left: 60%;
+  width: 35%;
+}
+.pulsepad h1 {
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: -0.085em;
+  line-height: 0.87;
+}
+.pulsepad [data-step='0'] h1 {
+  font-size: min(10cqw, 15cqh);
+}
+.pulsepad nav {
+  top: 4%;
+  left: 32%;
+  bottom: auto;
+  gap: 0;
+}
+.pulsepad nav button {
+  padding: 0.6em 0.85em;
+  border: 1px solid;
+  margin-right: -1px;
+}
+.pulsepad nav [aria-current],
+.pulsepad .advance {
+  background: var(--spot);
+  color: white !important;
+}
+.pulsepad .advance {
+  padding: 0.9em 1.5em;
+}
+.pulse-meter {
+  position: absolute;
+  bottom: 4%;
+  height: 7%;
+  width: 90%;
+  left: 5%;
+  display: flex;
+  align-items: end;
+  gap: 0.55%;
+}
+.pulse-meter i {
+  flex: 1;
+  background: var(--finish);
+}
+.pulse-meter i:nth-child(4n) {
+  background: var(--spot);
+}
+/* Solenne — a lit niche and a tabletop */
+.solenne .product-screen {
+  background: linear-gradient(110deg, #3a171300 40%, #a65d3544);
+}
+.atelier-window,
+.atelier-table {
+  position: absolute;
+  pointer-events: none;
+}
+.atelier-window {
+  inset: 10% 7% 11% 47%;
+  border-radius: 50% 50% 0 0/43% 43% 0 0;
+  background: radial-gradient(ellipse at 53% 43%, #ffc57d, #a35531 42%, #49281b 85%);
+  box-shadow: inset 1.3cqw 1cqw 4cqw #21090894;
+  filter: brightness(calc(1.12 - var(--nightfall) * 0.32 + var(--final) * (var(--power) - 0.55)));
+}
+.atelier-window:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: repeating-linear-gradient(143deg, transparent 0 9%, #fff2c62e 10% 16%);
+  opacity: calc(1 - var(--nightfall));
+}
+.atelier-table {
+  inset: 78% 0 0;
+  background:
+    radial-gradient(ellipse 35% 90% at 70% 0%, #ea9a565c, transparent), linear-gradient(#13080533, #190e0bcc);
+  border-top: 1px solid #ffc37840;
+}
+.solenne .product-model {
+  height: 71%;
+  top: 14%;
+}
+.solenne .product-model:before {
+  content: '';
+  position: absolute;
+  inset: 87% 22% 0;
+  background: radial-gradient(ellipse, #140b09e0, transparent 68%);
+}
+.solenne header strong,
+.solenne h1 {
+  font-family: Georgia, serif;
+  font-weight: 400;
+}
+.solenne h1 {
+  font-style: italic;
+  letter-spacing: -0.065em;
+  font-size: min(7.3cqw, 11cqh);
+}
+.solenne .product-text {
+  top: 46%;
+  width: 37%;
+}
+.solenne nav {
+  width: 90%;
+  justify-content: space-between;
+  font: italic 1.2em Georgia;
+  text-transform: none;
+}
+.solenne .product-line {
+  bottom: auto;
+  top: 0;
+  height: 1px;
+}
+/* AXIS — calibrated instrument */
+.gimbal .product-screen {
+  background:
+    radial-gradient(circle at 32% 50%, #2c605c77, transparent 50%),
+    linear-gradient(#ffffff08 1px, transparent 1px) 0 0/4cqw 4cqw,
+    linear-gradient(90deg, #ffffff08 1px, transparent 1px) 0 0/4cqw 4cqw;
+}
+.gimbal .product-model,
+.axis-instrument {
+  position: absolute;
+  left: 4%;
+  width: 54%;
+  top: 50%;
+  height: min(76cqh, 54cqw);
+  transform: translateY(-50%);
+}
+.axis-dial {
+  transform: rotate(var(--orbit));
+}
+.gimbal .product-model {
+  height: min(64cqh, 45cqw);
+}
+.gimbal .product-text {
+  left: 62%;
+  width: 34%;
+}
+.gimbal h1 {
+  font: 400 min(5.9cqw, 9cqh)/1 monospace;
+  letter-spacing: -0.09em;
+}
+.gimbal nav {
+  right: 5%;
+  left: auto;
+}
+.gimbal nav button {
+  border-top: 1px solid;
+}
+.gimbal header small {
+  background: var(--spot);
+  color: var(--paper);
+  padding: 0.4em 0.8em;
+}
+/* VORTEX — flow test */
+.vectorfx .product-screen {
+  background:
+    linear-gradient(120deg, transparent 42%, #7e9cc523 42% 67%, transparent 67%),
+    radial-gradient(ellipse at 68% 50%, #6683aa48, transparent 58%);
+}
+.vectorfx .product-text {
+  width: 36%;
+}
+.vectorfx h1 {
+  font-weight: 900;
+  font-style: italic;
+  text-transform: uppercase;
+  letter-spacing: -0.076em;
+}
+.vectorfx [data-step='0'] h1 {
+  font-size: min(7.45cqw, 12cqh);
+}
+.vectorfx .product-model {
+  width: 58%;
+  right: 0;
+}
+.vectorfx nav {
+  width: 90%;
+  gap: 1%;
+  bottom: 4%;
+}
+.vectorfx nav button {
+  flex: 1;
+  text-align: left;
+  border-top: 2px solid;
+  padding-top: 1em;
+}
+.vectorfx header strong {
+  font-weight: 900;
+  font-style: italic;
+}
+.vectorfx .advance {
+  background: var(--spot);
+  color: var(--paper);
+  padding: 0.9em 1.5em;
+  clip-path: polygon(8% 0, 100% 0, 92% 100%, 0 100%);
+}
+.wind-field {
+  height: 100%;
+  width: 100%;
+  opacity: calc(0.14 + var(--final) * 0.55);
+  mask-image: linear-gradient(90deg, transparent 25%, #000 64%);
+}
+.wind-field path {
+  stroke-dashoffset: calc(var(--stream) * -1 - var(--lane) * 11);
+}
+@container (max-aspect-ratio: 11/10) {
+  .product-screen {
+    font-size: clamp(12px, 3.55cqw, 18px);
+  }
+  .product-screen header {
+    top: 3%;
+    font-size: 0.84em;
+  }
+  .product-screen header small {
+    max-width: 52%;
+  }
+  .product-scroll .product-screen .product-model,
+  .axis-instrument {
+    top: 9%;
+    height: 42%;
+    width: 88%;
+    left: 6%;
+    transform: none;
+  }
+  .product-scroll .product-screen .product-text {
+    top: 53%;
+    width: 90%;
+    left: 5%;
+    max-height: 37%;
+    transform: translateY(var(--lift));
+    text-align: center;
+  }
+  .product-scroll .product-screen h1 {
+    font-size: min(9cqw, 5.8cqh);
+    margin: 0.25em 0;
+  }
+  .product-scroll .product-screen p,
+  .product-scroll .product-screen .advance {
+    margin-inline: auto;
+  }
+  .product-scroll .product-screen .advance {
+    margin-top: 0.9em;
+  }
+  .product-scroll .product-screen nav {
+    left: 5%;
+    top: auto;
+    bottom: 1%;
+    width: 90%;
+    flex-direction: row;
+    justify-content: space-between;
+    gap: 0;
+    font-size: 10px;
+  }
+  .product-scroll .product-screen nav button {
+    border: 0;
+    padding: 0;
+  }
+  .product-screen nav span {
+    display: none;
+  }
+  .product-screen .part-key {
+    margin-top: 0.55em;
+  }
+  .part-key > div {
+    justify-content: center;
+    gap: 1em;
+    margin-bottom: 0.42em;
+  }
+  .product-text :is(label, output) {
+    margin-top: 1em;
+  }
+  .product-text label output {
+    margin-top: 0;
+  }
+  .pulse-meter {
+    height: 3%;
+    bottom: 7%;
+  }
+  .pulsepad .pad-key {
+    width: min(17%, 7cqh);
+  }
+  .atelier-window {
+    inset: 9% 13% 52%;
+  }
+  .atelier-table {
+    top: 47%;
+  }
+  .mission-horizon {
+    bottom: 48%;
+  }
+  .axis-instrument {
+    top: 5%;
+    height: 50%;
+  }
+  .wind-field {
+    height: 60%;
+    mask-image: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .product-text {
+    transform: none !important;
+  }
+}
+.product-text input[type='range']::-webkit-slider-runnable-track {
+  background: linear-gradient(to right, var(--spot) calc(var(--power) * 100%), var(--stroke) 0);
+  height: 3px;
+}
+.product-text input[type='range']::-webkit-slider-thumb {
+  margin-top: -7px;
+  border-color: var(--spot);
+  background: var(--paper);
+}
+.product-text input[type='range']::-moz-range-progress {
+  background: var(--spot);
+}
+.product-text input[type='range']::-moz-range-thumb {
+  border-color: var(--spot);
+}
+.product-text output {
+  font-variant-numeric: tabular-nums;
+}
+.vectorfx .product-screen[data-step='3'] .wind-field {
+  opacity: calc(0.1 + var(--power) * 0.78);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .vectorfx .product-screen[data-step='3'] .wind-field path {
+    animation: wind-shift var(--flow-time) linear infinite;
+  }
+  .vectorfx .product-screen[data-step='3'] .wind-field path:nth-child(odd) {
+    animation-name: wind-long;
+  }
+  .part-key p {
+    animation: part-note 0.25s ease-out;
+  }
+  .mission-track g path:not(:first-child) {
+    animation: transmit 1.8s ease-out infinite;
+  }
+  .mission-track g path:nth-child(3) {
+    animation-delay: 0.35s;
+  }
+  .mission-track g path:nth-child(4) {
+    animation-delay: 0.7s;
+  }
+  .mission-track g path:nth-child(5) {
+    animation-delay: 1.05s;
+  }
+}
+@keyframes transmit {
+  0%,
+  90%,
+  100% {
+    opacity: 0.1;
+  }
+  30% {
+    opacity: 1;
+  }
+}
+@keyframes wind-shift {
+  to {
+    stroke-dashoffset: calc(var(--stream) * -1 - var(--lane) * 11 - 83);
+  }
+}
+@keyframes wind-long {
+  to {
+    stroke-dashoffset: calc(var(--stream) * -1 - var(--lane) * 11 - 76);
+  }
+}
+@keyframes part-note {
+  from {
+    opacity: 0.1;
+    transform: translateY(5px);
+  }
+}
+@container (max-aspect-ratio: 11/10) {
+  .mission-track {
+    height: 56%;
+    left: -14%;
+  }
+  .mission-horizon {
+    mask-image: linear-gradient(black 67%, transparent);
+  }
+  .product-scroll .product-screen nav button {
+    min-width: 38px;
+    min-height: 36px;
+  }
+  .product-scroll .product-screen nav span {
+    display: inline;
+    font-size: 9px;
+  }
+  .pulsepad .product-screen nav span {
+    display: none;
+  }
+  .solenne .product-screen nav {
+    font-size: 13px;
+  }
+}
+@container (max-width:355px) {
+  .product-scroll .product-screen nav span {
+    display: none;
+  }
+}
