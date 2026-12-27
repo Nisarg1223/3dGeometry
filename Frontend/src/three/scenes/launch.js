@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { light, metal, points, rng } from './common';
 
-function kit(g, v) {
+export function kit(g, v) {
   const add = (geo, mat, x = 0, y = 0, z = 0, parent = g) => {
     const m = new THREE.Mesh(geo, mat);
     m.position.set(x, y, z);
@@ -26,7 +26,7 @@ function kit(g, v) {
   };
 }
 
-const PRODUCTS = {
+export const PRODUCTS = {
   smartwatch: ({ box, cyl, ring, body, dark, glow, accent }) => {
     box(1.9, 2.3, 0.55, body, 0, 0, 0, 0.55);
     box(1.6, 2, 0.1, dark, 0, 0, 0.27, 0.45);
