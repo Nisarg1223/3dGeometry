@@ -2,7 +2,8 @@ const jwt = require('jsonwebtoken');
 const { isDBConnected } = require('../bd_config/db');
 const User = require('../model/User');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'geokit-studio-secret-2026';
+if (process.env.NODE_ENV === 'production' && !process.env.JWT_SECRET) throw new Error('Set JWT_SECRET');
+const JWT_SECRET = process.env.JWT_SECRET || require('node:crypto').randomBytes(48).toString('hex');
 
 // Shared in-memory user store for when local MongoDB is offline
 const memoryUsers = new Map();
@@ -10,8 +11,8 @@ const memoryUsers = new Map();
 function getEffectiveTier(user) {
   if (!user || !user.subscription) return 'free';
   if (user.subscription.tier !== 'pro') return 'free';
-  if (user.subscription.status === 'expired') return 'free';
-  if (user.subscription.expiresAt && new Date(user.subscription.expiresAt) < new Date()) {
+  if (user.subscription.status !== 'active') return 'free';
+  if (user.subscription.expiresAt && !(new Date(user.subscription.expiresAt) > new Date())) {
     return 'free';
   }
   return 'pro';

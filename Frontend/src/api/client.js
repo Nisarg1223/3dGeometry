@@ -1,4 +1,4 @@
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+const API_BASE = import.meta.env.VITE_API_URL || (import.meta.env.DEV ? 'http://localhost:5000/api' : '/api');
 
 function getAuthHeaders() {
   const token = localStorage.getItem('geokit_token');
@@ -78,6 +78,15 @@ export function createCheckoutSession() {
   return apiRequest('/billing/checkout', { method: 'POST' });
 }
 
-export function cancelSubscription() {
-  return apiRequest('/billing/cancel', { method: 'POST' });
+export function openPortal() {
+  return apiRequest('/billing/portal', { method: 'POST' });
+}
+
+export async function exportBundle(id, format) {
+  const res = await fetch(API_BASE + '/exports/' + encodeURIComponent(id) + '/' + format, {
+    headers: getAuthHeaders(),
+  });
+  if (!res.ok) throw Error((await res.json().catch(() => ({}))).error || 'Export unavailable.');
+  if (res.headers.get('content-type')?.includes('text/html')) throw Error('Connect the export API first.');
+  return format === 'html' ? res.json() : new Uint8Array(await res.arrayBuffer());
 }

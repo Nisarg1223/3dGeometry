@@ -1,3 +1,4 @@
+import { destination } from './links';
 import { useEffect, useRef, useState } from 'react';
 import LensStory from './LensStory';
 import { createScrollModel } from '../three/scrollModels';
@@ -293,7 +294,7 @@ function ModelStory({ template, values: v }) {
                 />
               </label>
             ))}
-          <button className="advance" onClick={() => go((step + 1) % 4)}>
+          <button className="advance" onClick={() => step===3&&destination(v.ctaUrl)?location.assign(destination(v.ctaUrl)):go((step + 1) % 4)}>
             {step === 3 ? v.button : chapters[step + 1]} {step === 3 ? '↺' : '↓'}
           </button>
         </section>

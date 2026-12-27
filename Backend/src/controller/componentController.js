@@ -135,6 +135,8 @@ async function updatePreset(req, res) {
 async function duplicatePreset(req, res) {
   try {
     const userId = String(req.user._id || req.user.id);
+    const count = isDBConnected() ? await SavedPreset.countDocuments({userId}) : memoryPresets.filter(p=>p.userId===userId).length;
+    if(count>=PLANS[req.effectiveTier || 'free'].limits.maxPresets)return res.status(403).json({error:'Saved version limit reached.'});
     const { id } = req.params;
 
     if (isDBConnected()) {

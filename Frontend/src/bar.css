@@ -1,7 +1,130 @@
-.bar .share { margin-left: 0; }
-.bar .share + .share { background: #f4f5f6; color: #090a0c; margin-left: -12px; }
+.bar .share {
+  margin-left: 0;
+}
+.bar .share + .share {
+  background: #f4f5f6;
+  color: #090a0c;
+  margin-left: -12px;
+}
 @media (max-width: 600px) {
-  .bar { gap: 8px; }
-  .bar .share + .share { margin-left: 0; }
-  .bar button { padding: 6px 9px; font-size: 12px; }
+  .bar {
+    gap: 8px;
+  }
+  .bar .share + .share {
+    margin-left: 0;
+  }
+  .bar button {
+    padding: 6px 9px;
+    font-size: 12px;
+  }
+}
+.bar .share,
+.start-actions a,
+.export-panel .upgrade {
+  background: #a9f6cf;
+  color: #072b20;
+  border: 0;
+}
+.start-actions,
+.versions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.start-actions a,
+.start-actions button {
+  padding: 12px 18px;
+  border-radius: 40px;
+  font-weight: 600;
+  font-size: 14px;
+}
+.export-panel {
+  margin: auto;
+  width: min(94vw, 510px);
+  max-height: 90dvh;
+  border: 1px solid #393e41;
+  border-radius: 20px;
+  background: #111416;
+  color: white;
+  padding: 28px;
+  line-height: 1.55;
+  white-space: normal;
+  font-size: 14px;
+}
+.export-panel::backdrop {
+  background: #050708cc;
+}
+.export-panel h2 {
+  letter-spacing: -0.04em;
+  font-size: 26px;
+  margin: 14px 0;
+}
+.export-panel .close {
+  position: absolute;
+  right: 18px;
+  top: 16px;
+}
+.export-panel p {
+  color: #c5cacd;
+  margin: 14px 0;
+}
+.export-panel small,
+.export-panel [role='status'] {
+  color: #acf4ce;
+}
+.export-panel summary {
+  cursor: pointer;
+  padding: 10px 0;
+}
+.export-panel button {
+  margin: 4px 0;
+  border-radius: 9px;
+  padding: 10px 14px;
+}
+.export-panel .upgrade {
+  width: 100%;
+  margin: 12px 0;
+}
+.formats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 10px;
+}
+.formats button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.formats button:disabled {
+  opacity: 0.66;
+}
+.field input[type='file'] {
+  width: 100%;
+  padding: 10px 0;
+  background: none;
+  border: 0;
+  font-size: 12px;
+}
+@media (max-width: 520px) {
+  .bar a:nth-child(2) {
+    display: none;
+  }
+  .bar {
+    padding: 0 10px;
+  }
+  .export-panel {
+    padding: 20px;
+  }
+  .formats button {
+    padding: 8px;
+  }
+}
+.gallery .chips {
+  scroll-margin-top: 72px;
+  scrollbar-width: none;
+}
+.gallery .hero p {
+  max-width: 56ch;
+  line-height: 1.6;
 }

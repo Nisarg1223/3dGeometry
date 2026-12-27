@@ -1,3 +1,4 @@
+import { destination } from './links';
 import { useRef, useEffect, useState } from 'react';
 import { mountScene } from './particleScene';
 import './particles.css';
@@ -153,7 +154,7 @@ export default function ParticlePage({ template, values: v, mini }) {
       {!mini && (
         <div className="p-end">
           <h2>{v.contact}</h2>
-          <a className="p-cta" href={'mailto:' + v.email}>
+          <a className="p-cta" href={destination(v.ctaUrl)||'mailto:'+v.email}>
             {v.email}&emsp;↗
           </a>
           <button onClick={() => go(0)}>↑ {nav[0]}</button>
