@@ -808,3 +808,98 @@
     font-size: 11cqw;
   }
 }
+.launch-page .product-demo {
+  position: absolute;
+  left: 6%;
+  top: 48%;
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  font-size: 1em;
+  z-index: 1;
+}
+.product-demo span {
+  display: grid;
+  place-items: center;
+  width: 2em;
+  height: 2em;
+  font-size: 1.35em;
+  border: 1px solid var(--signal);
+  border-radius: 100%;
+}
+.product-demo[aria-pressed='true'] span {
+  background: var(--signal);
+  color: var(--paper);
+}
+[data-layout='folio'] .product-demo {
+  top: 70%;
+}
+@container (max-aspect-ratio:109/100) {
+  .launch-page .launch-stage .product-demo {
+    left: 50%;
+    top: 22%;
+    transform: translateX(-50%);
+    white-space: nowrap;
+    font-size: min(3.2cqw, 1.9cqh);
+  }
+  .launch-page .launch-stage .product-demo span {
+    width: 1.5em;
+    height: 1.5em;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-design='acoustic'] [data-demo='true'] .launch-art svg path {
+    transform-origin: center;
+    animation: sound 0.65s ease-in-out infinite alternate;
+  }
+  [data-design='acoustic'] [data-demo='true'] .launch-art svg path:nth-child(3n) {
+    animation-delay: -0.35s;
+  }
+  @keyframes sound {
+    to {
+      transform: scaleY(0.25);
+    }
+  }
+}
+.story-tabs {
+  display: flex;
+  gap: 0.65em;
+  margin-bottom: 1.4em;
+  flex-wrap: wrap;
+}
+.story-tabs button,
+.spec-stack button {
+  border-bottom: 1px solid var(--line);
+  padding: 0.7em 0.3em;
+}
+.story-tabs button[aria-pressed='true'],
+.spec-stack button[aria-pressed='true'] {
+  color: var(--signal);
+  border-color: currentColor;
+}
+.spec-stack {
+  display: grid;
+}
+.spec-stack button {
+  text-align: left;
+  font: 1.4em var(--design-face);
+}
+.spec-stack span {
+  display: block;
+  color: var(--ink);
+  font:
+    0.72em/1.5 Arial,
+    sans-serif;
+  margin-top: 0.7em;
+  max-width: 39ch;
+}
+@container (max-aspect-ratio:109/100) {
+  .story-tabs {
+    justify-content: center;
+    font-size: 0.86em;
+    margin-bottom: 0.6em;
+  }
+  .spec-stack button {
+    font-size: 1.18em;
+  }
+}

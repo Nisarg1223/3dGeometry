@@ -9,7 +9,7 @@ async function connectDB() {
       serverSelectionTimeoutMS: 2500,
     });
     dbConnected = true;
-    console.log('MongoDB connected:', uri);
+    console.log('MongoDB connected');
   } catch (err) {
     dbConnected = false;
     console.warn('MongoDB not available, running with in-memory catalog fallback:', err.message);

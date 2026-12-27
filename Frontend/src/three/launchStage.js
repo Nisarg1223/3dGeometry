@@ -1,3 +1,4 @@
+import { readModel, paint, surfaces } from './importProduct';
 import { directions } from '../templates/directions';
 import * as T from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -23,15 +24,17 @@ function dispose(group) {
   group.traverse((o) => {
     if (o.geometry) resources.add(o.geometry);
     if (o.material) {
-      resources.add(o.material);
-      if (o.material.map) resources.add(o.material.map);
+      for (const m of [o.material].flat()) {
+        resources.add(m);
+        for (const entry of Object.values(m)) if (entry?.isTexture) resources.add(entry);
+      }
     }
     if (o.isInstancedMesh) o.dispose();
   });
   resources.forEach((o) => o.dispose());
 }
 
-export function launchStage(host, id) {
+export function launchStage(host, id, refresh, report) {
   const design = directions[id];
   const canvas = document.createElement('canvas');
   const context = canvas.getContext('webgl2', { alpha: true, antialias: true });
@@ -57,7 +60,38 @@ export function launchStage(host, id) {
     world = new T.Group();
   pivot.add(model);
   studio.add(world, pivot, key, rim);
+  let reveal = 0,
+    last = 0;
   let signature, update, span, width, height;
+  let source,
+    texture,
+    imported,
+    image,
+    revision = 0;
+  function loadFiles(v) {
+    if (source === v.modelData && texture === v.textureData) return;
+    source = v.modelData;
+    texture = v.textureData;
+    const ticket = ++revision;
+    imported = image = null;
+    signature = null;
+    report('');
+    if (!source && !texture) return;
+    Promise.all([source ? readModel(source) : null, texture ? new T.ImageLoader().loadAsync(texture) : null])
+      .then(([scene, img]) => {
+        if (ticket !== revision) {
+          if (scene) dispose(scene);
+          return;
+        }
+        imported = scene;
+        image = img;
+        signature = null;
+        refresh();
+      })
+      .catch(() => {
+        if (ticket === revision) report('Could not display this file. Check the model and textures.');
+      });
+  }
   const aspectY = Math.tan((16 * Math.PI) / 180);
   return {
     resize(w, h) {
@@ -69,7 +103,12 @@ export function launchStage(host, id) {
       camera.updateProjectionMatrix();
     },
     draw(p, v, turn, still) {
+      loadFiles(v);
       const next = JSON.stringify([
+        v.surface,
+        v.flavour,
+        v.volume,
+        v.tint,
         v.brand,
         v.primary,
         v.accent,
@@ -93,7 +132,26 @@ export function launchStage(host, id) {
         pivot.rotation.set(0, 0, 0);
         pivot.scale.setScalar(1);
         pivot.position.set(0, 0, 0);
-        update = buildProduct(id, model, world, studio, v);
+        if (imported) {
+          const product = imported.clone(true);
+          const clones = new Map();
+          const clone = (m) => {
+            if (!clones.has(m)) clones.set(m, m.clone());
+            return clones.get(m);
+          };
+          product.traverse((o) => {
+            if (o.material)
+              o.material = Array.isArray(o.material) ? o.material.map(clone) : clone(o.material);
+          });
+          model.add(product);
+          update = null;
+        } else update = buildProduct(id, model, world, studio, v);
+        const materials = surfaces(model);
+        const printed = materials.findIndex((m) => m.map?.isCanvasTexture);
+        const surface = imported ? v.surface : Math.max(0, printed);
+        if (image) paint(model, image, surface, !!imported);
+        if (imported && v.tint) materials[surface]?.color.set(v.tint);
+
         update?.(0);
         const bounds = new T.Box3().setFromObject(model);
         span = bounds.getSize(new T.Vector3());
@@ -147,10 +205,10 @@ export function launchStage(host, id) {
       const halfH = (10 - z) * aspectY;
       pivot.position.set((x * 2 - 1) * halfH * camera.aspect, (1 - y * 2) * halfH, z);
       const wide = ['sunglasses', 'headset', 'controller', 'edition-keys', 'edition-speaker'].includes(id);
-      const fit = Math.min(
-        (mobile ? 0.39 : 0.592) / span.y,
-        ((mobile ? 0.745 : 0.425) * camera.aspect) / span.x,
-      );
+      const fit = imported
+        ? Math.min(mobile ? 0.38 : 0.58, (mobile ? 0.75 : 0.43) * camera.aspect) /
+          Math.max(span.x, span.y, span.z)
+        : Math.min((mobile ? 0.39 : 0.592) / span.y, ((mobile ? 0.745 : 0.425) * camera.aspect) / span.x);
       pivot.scale.setScalar(
         20 *
           aspectY *
@@ -159,6 +217,7 @@ export function launchStage(host, id) {
           (1 + hero * (design.scale - 1) * (mobile ? 0.3 : 1)) *
           (id === 'earbuds' ? 0.81 : wide ? 0.9 : 0.94),
       );
+      pivot.scale.multiply(new T.Vector3(v.widthScale || 1, v.heightScale || 1, v.depthScale || 1));
       const roll = id === 'edition-vinyl' ? p * Math.PI : track(design.roll, 0.04, 0.1, -0.1, 0.09, -0.04);
       const lookingBack = ['edition-speaker', 'headset', 'sunglasses'].includes(id);
       const yaw = track(
@@ -172,16 +231,26 @@ export function launchStage(host, id) {
       const spin = motion * pan * (index % 2 === 0 ? 1 : -0.72);
       pivot.rotation.set(
         track(...(angles[id] || [0.12, 0.45, 0.05, 0.3, -0.11, 0.08])),
-        yaw + spin + (turn * Math.max(0, p - 4) * Math.PI) / 180,
+        yaw +
+          (((v.yaw || 0) + (v.viewAngle || 0)) * Math.PI) / 180 +
+          spin +
+          (turn * Math.max(0, p - 4) * Math.PI) / 180,
         roll + bank * motion + (v.tilt * Math.PI) / 180,
         'YXZ',
       );
       key.position.set(track(-3, 4, -5, 3, -2, 4), 4, 6);
-      update?.(p);
+      const now = performance.now(),
+        target = Number(!!v.demo);
+      reveal += (target - reveal) * (still ? 1 : 1 - Math.exp(-Math.min(32, now - last) / 110));
+      last = now;
+      if (Math.abs(reveal - target) > 0.002) refresh();
+      else reveal = target;
+      update?.(p, reveal);
       renderer.render(studio, camera);
       return { x, y };
     },
     dispose() {
+      revision++;
       dispose(studio);
       env.dispose();
       renderer.dispose();

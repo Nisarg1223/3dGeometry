@@ -1,28 +1,162 @@
-import { useState } from 'react';
-import { downloadHtml, promptFor } from '../templates/share';
+import { useState, useRef } from 'react';
+import { promptFor } from '../templates/share';
+import { download } from '../templates/download';
+import { samples } from '../templates/samples';
+import { createCheckoutSession, openPortal, fetchPresets, savePreset, deletePreset } from '../api/client';
 
-export default function ShareButtons({ template }) {
-  const [copied, setCopied] = useState('Copy prompt');
-  const [saved, setSaved] = useState('Download');
-  const flash = (set, message, back) => { set(message); setTimeout(() => set(back), 2000); };
-
-  const copy = async () => {
+export default function ShareButtons({ template, user, login, studio }) {
+  const dialog = useRef(null);
+  const [message, say] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState([]);
+  const pro = user?.subscription.tier === 'pro';
+  const free = samples.includes(template?.id);
+  async function perform(task) {
+    setBusy(true);
+    say('');
     try {
-      await navigator.clipboard.writeText(promptFor(template));
-      flash(setCopied, 'Copied', 'Copy prompt');
-    } catch { flash(setCopied, 'Copy failed', 'Copy prompt'); }
-  };
-  const download = async () => {
-    try {
-      await downloadHtml(template);
-      flash(setSaved, 'Downloaded', 'Download');
-    } catch { flash(setSaved, 'Download failed', 'Download'); }
-  };
-
+      await task();
+    } catch (e) {
+      say(e.message || 'Try again.');
+    } finally {
+      setBusy(false);
+    }
+  }
+  function signIn() {
+    dialog.current.close();
+    login();
+  }
+  async function refresh() {
+    if (user && template) setSaved((await fetchPresets({ slug: template.id })).items);
+  }
   return (
     <>
-      <button type="button" className="share" onClick={copy}>{copied}</button>
-      <button type="button" className="share" onClick={download}>{saved}</button>
+      <button
+        className="share"
+        onClick={() => {
+          dialog.current.showModal();
+          perform(refresh);
+        }}
+      >
+        {template ? 'Export' : pro ? 'Manage Pro' : 'Pricing'}
+      </button>
+      <dialog className="export-panel" ref={dialog} aria-label="Plans and downloads">
+        <button className="close" onClick={() => dialog.current.close()} aria-label="Close">
+          ×
+        </button>
+        <small>GEOMOTION / {pro ? 'PRO' : 'FREE'}</small>
+        <h2>{template ? 'Take your design with you' : 'Plans for creators'}</h2>
+        {template && (
+          <>
+            <p>Files include your current edits. Uploaded models and images stay on this device.</p>
+            <div className="formats">
+              {Object.entries({
+                html: 'Single HTML',
+                react: 'React + Vite',
+                next: 'Next.js',
+                json: 'Settings JSON',
+                prompt: 'Copy prompt',
+              }).map(([format, name]) => {
+                const locked = !pro && (format === 'html' ? !free : ['react', 'next'].includes(format));
+                return (
+                  <button
+                    key={format}
+                    disabled={busy || locked}
+                    onClick={() =>
+                      perform(async () => {
+                        if (!studio.current) throw Error('Wait for your saved files to load.');
+                        if (format === 'prompt') {
+                          await navigator.clipboard.writeText(promptFor(template, studio.current.values));
+                          say('Prompt copied.');
+                          return;
+                        }
+                        await download(template, studio.current.values, format);
+                        say('Download ready.');
+                      })
+                    }
+                  >
+                    {name} <small>{locked ? 'PRO' : format === 'prompt' ? '↗' : '↓'}</small>
+                  </button>
+                );
+              })}
+            </div>
+            {user && (
+              <details>
+                <summary>Saved versions · {saved.length}</summary>
+                <p>
+                  Save text and settings to your account. Files remain on this device. Restoring keeps your
+                  current files.
+                </p>
+                <button
+                  disabled={busy}
+                  onClick={() =>
+                    perform(async () => {
+                      if (!studio.current) throw Error('Wait for your saved files to load.');
+                      const config = { ...studio.current.values };
+                      for (const k of Object.keys(config))
+                        if (/Data$|Name$|^materials$|^surface$/.test(k)) delete config[k];
+                      await savePreset({
+                        componentSlug: template.id,
+                        title: config.brand + ' · ' + new Date().toLocaleString(),
+                        config,
+                        prompt: promptFor(template, config),
+                      });
+                      await refresh();
+                      say('Version saved.');
+                    })
+                  }
+                >
+                  Save settings
+                </button>
+                {saved.map((s) => (
+                  <div key={s._id} className="versions">
+                    <button
+                      onClick={() => {
+                        studio.current.change(s.config);
+                        dialog.current.close();
+                      }}
+                    >
+                      Restore {s.title}
+                    </button>
+                    <button
+                      onClick={() =>
+                        perform(async () => {
+                          await deletePreset(s._id);
+                          await refresh();
+                        })
+                      }
+                    >
+                      Delete
+                    </button>
+                  </div>
+                ))}
+              </details>
+            )}
+          </>
+        )}
+        {!pro && (
+          <p>
+            Free includes previews, prompts, settings and {samples.length} HTML samples. Pro includes every
+            HTML download, React and Next.js projects, and up to 200 saved versions.
+          </p>
+        )}
+        <button
+          className="upgrade"
+          disabled={busy}
+          onClick={() =>
+            user
+              ? perform(async () => {
+                  const { url } = await (pro ? openPortal() : createCheckoutSession());
+                  sessionStorage.setItem('billing-template', location.hash);
+                  window.location.assign(url);
+                })
+              : signIn()
+          }
+        >
+          {pro ? 'Manage subscription' : user ? 'Upgrade · $19 / month' : 'Sign in to upgrade · $19 / month'}
+        </button>
+        <div role="status">{busy ? 'Working…' : message}</div>
+      </dialog>
     </>
   );
 }

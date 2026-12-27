@@ -35,7 +35,7 @@ export default function AuthModal({ open, onClose, onSuccess }) {
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="GeoKit Account Authentication"
+      aria-label="GeoMotion Account Authentication"
       style={{
         position: 'fixed',
         inset: 0,
@@ -60,7 +60,7 @@ export default function AuthModal({ open, onClose, onSuccess }) {
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
           <h2 style={{ fontSize: '18px', fontWeight: 700, color: '#F4F5F6' }}>
-            {mode === 'login' ? 'Sign in to GeoKit' : 'Create GeoKit Account'}
+            {mode === 'login' ? 'Sign in to GeoMotion' : 'Create GeoMotion Account'}
           </h2>
           <button
             onClick={onClose}
@@ -140,7 +140,7 @@ export default function AuthModal({ open, onClose, onSuccess }) {
         <div style={{ marginTop: '14px', textAlign: 'center', fontSize: '12px', color: '#9299A5' }}>
           {mode === 'login' ? (
             <>
-              New to GeoKit?{' '}
+              New to GeoMotion?{' '}
               <button
                 onClick={() => {
                   setMode('register');

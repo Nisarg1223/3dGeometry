@@ -1,3 +1,4 @@
+import { destination } from './links';
 import { useRef, useState } from 'react';
 import './collection.css';
 
@@ -191,7 +192,7 @@ export default function Collection({ template, values: v, mini = false }) {
             {mini ? (
               <b className="go">{v.button} →</b>
             ) : (
-              <button className="go" onClick={() => jump(0)}>
+              <button className="go" onClick={() => destination(v.ctaUrl)?location.assign(destination(v.ctaUrl)):jump(0)}>
                 {v.button} →
               </button>
             )}

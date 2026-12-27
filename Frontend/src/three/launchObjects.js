@@ -42,13 +42,13 @@ function studioObject(id, root, v) {
         citrus
           ? [
               [brand, 532, 'italic 900 310px Georgia'],
-              ['LEMON  +  YUZU', 641, 'bold 52px Arial'],
-              ['SEA SALT   /   330 ML', 944, '32px monospace'],
+              [v.flavour, 641, 'bold 52px Arial'],
+              [v.volume, 944, '32px monospace'],
             ]
           : [
               [brand, 575, 'italic 1000 395px Arial'],
-              ['BERRY   POP', 691, 'bold 68px Arial'],
-              ['SPARKLING    •    330 ML', 916, '36px monospace'],
+              [v.flavour, 691, 'bold 68px Arial'],
+              [v.volume, 916, '36px monospace'],
             ],
         primary,
         citrus ? '#0a431f' : '#fff6c4',
@@ -136,8 +136,27 @@ function studioObject(id, root, v) {
       tab.scale.y = 1.6;
       cyl(0.08, 0.07, dark, 0, 1.73);
       cyl(0.2, 0.014, dark, 0, 1.697, -0.36);
-      return (p) => {
-        tab.rotation.x = pi / 2 - 0.58 * Math.max(0, 1 - Math.abs(p - 4));
+      const spray = new T.InstancedMesh(new T.SphereGeometry(0.045, 8, 6), accent, 64);
+      spray.frustumCulled = false;
+      root.add(spray);
+      return (p, open = 0) => {
+        const burst = Math.max(open, Math.max(0, 1 - Math.abs(p - 4)));
+        tab.rotation.x = pi / 2 - 1.23 * burst;
+        tab.position.y = 1.74 + 0.19 * burst;
+        spray.visible = burst > 0;
+        for (let i = 0; i < spray.count && burst > 0; i++) {
+          const a = 2.4 * i,
+            r = burst * (0.3 + (i % 13) * 0.09);
+          droplet.position.set(
+            r * Math.cos(a),
+            1.7 + burst * (1.65 - (i % 7) * 0.16) - burst * burst * 0.83,
+            r * Math.sin(a) - 0.36,
+          );
+          droplet.scale.setScalar(burst * (0.4 + (i % 5) * 0.25));
+          droplet.updateMatrix();
+          spray.setMatrixAt(i, droplet.matrix);
+        }
+        spray.instanceMatrix.needsUpdate = true;
       };
     }
     case 'headset': {
@@ -184,6 +203,7 @@ function studioObject(id, root, v) {
       for (const x of [-1.26, 1.26]) cyl(0.32, 0.24, steel, x, 1.25);
       cyl(0.19, 0.09, body, -1.26, 1.4);
       label(0.94, 0.27, print([[brand, 690, 'bold 336px Arial']], night, 'white'), 1.32, 0.57, 0.56);
+      const lensStart = root.children.length;
       for (let i = 0; i < 6; i++) {
         const r = 0.94 - 0.065 * i,
           z = 0.68 + i * 0.117;
@@ -198,7 +218,13 @@ function studioObject(id, root, v) {
       });
       add(new T.SphereGeometry(0.52, 48, 32), tint, 0, -0.1, 1.36).scale.z = 0.3;
       ring(0.56, 0.035, body, 0, -0.1, 1.4);
-      break;
+      const plates = root.children.slice(lensStart).map((o) => [o, o.position.z]);
+      return (p, extend = 0) => {
+        const rack = Math.max(extend, Math.max(0, 1 - Math.abs(p - 3)));
+        plates.forEach(([o, z], i) => {
+          o.position.z = z + Math.floor(i / 2) * rack * 0.16;
+        });
+      };
     }
     case 'edition-bottle': {
       glass.opacity = 0.42;
@@ -223,8 +249,9 @@ function studioObject(id, root, v) {
         -0.43,
         0.711,
       );
-      return (p) => {
-        cap.position.y = 1.57 + 0.49 * Math.max(0, 1 - Math.abs(p - 3));
+      return (p, lift = 0) => {
+        cap.position.y = 1.57 + 0.66 * Math.max(lift, 0, 1 - Math.abs(p - 3));
+        cap.rotation.y = lift * pi;
       };
     }
     case 'edition-keys': {
@@ -250,10 +277,12 @@ function studioObject(id, root, v) {
           );
           caps.push({ cap, i, j });
         }
-      return (p) =>
+      return (p, lift = 0) =>
         caps.forEach(({ cap, i, j }) => {
           cap.position.y =
             0.24 +
+            lift * (0.3 + 0.15 * (4 - j)) +
+            Math.max(0, 1 - Math.abs(p - 1.55 - j * 0.08) * 3) * 0.65 +
             0.4 * Math.max(0, 1 - Math.abs(p - 3)) * Math.pow(Math.sin(p * 5 + i * 0.21 + j * 0.42), 2);
         });
     }
@@ -459,9 +488,12 @@ function studioObject(id, root, v) {
           weave.setMatrixAt(i, dot.matrix);
         }
         root.add(weave);
+        return (p, pulse = 0) => {
+          weave.scale.x = weave.scale.z = 1 + 0.025 * (pulse + Math.sin(p * pi * 6) ** 2);
+        };
       }
       if (id === 'smartwatch') {
-        label(
+        const time = label(
           1.12,
           0.31,
           print([['09 : 41', 750, 'bold 286px monospace']], night, '#ffffff'),
@@ -471,8 +503,19 @@ function studioObject(id, root, v) {
         );
         for (let i = 0; i < 5; i++) box(0.27, 0.093, 0.04, dark, 0, -1.38 - i * 0.23, -0.034, 0.018);
         const dial = add(new T.TorusGeometry(0.61, 0.066, 12, 80, 1.8), steel, 0, 0, 0.37);
-        return (p) => {
-          dial.rotation.z = p * 2;
+        const afterDark = label(
+          1.12,
+          0.31,
+          print([['21 : 41', 750, 'bold 286px monospace']], night, '#9bdcff'),
+          0,
+          0.79,
+          0.335,
+        );
+        return (p, nightMode = 0) => {
+          afterDark.visible = nightMode > 0.5 || p > 3.5;
+          time.visible = !afterDark.visible;
+          dial.material.color.set(afterDark.visible ? '#80c1ff' : '#cfd3da');
+          dial.rotation.z = p * 2 + nightMode * pi;
         };
       }
       if (id === 'controller') {

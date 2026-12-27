@@ -1,3 +1,4 @@
+import { destination } from './links';
 import { useEffect, useRef, useState } from 'react';
 import { createLens, portraitPose, ramp } from '../three/iris';
 import portrait from './photographer.webp?inline';
@@ -184,7 +185,7 @@ export default function LensStory({ template, values: v }) {
           <div className="lens-caption" inert={step !== 8}>
             <small>{v.focusBody}</small>
             <h2>{v.focus}</h2>
-            <button onClick={() => go(0)}>{v.button}&emsp;↑</button>
+            <button onClick={() => destination(v.ctaUrl)?location.assign(destination(v.ctaUrl)):go(0)}>{v.button}&emsp;↑</button>
           </div>
         </div>
         <footer>

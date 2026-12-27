@@ -143,6 +143,12 @@ export function launchPage(t) {
     text: {
       ...t.text,
       nav,
+      ...(['edition-can', 'can'].includes(id)
+        ? {
+            flavour: id === 'can' ? 'BERRY POP' : 'LEMON + YUZU',
+            volume: id === 'can' ? 'SPARKLING • 330 ML' : 'SEA SALT / 330 ML',
+          }
+        : {}),
       badge: badge || t.text.badge,
       items: items || t.text.items,
       notes: details || notes[artwork],
@@ -179,6 +185,20 @@ export function launchPage(t) {
       color('accent', 'Trim', trim),
       ...legacy,
       range('zoom', 'Object scale', 1, 0.65, 1.3),
+      select(
+        'storyMode',
+        'Product story',
+        ['index', 'dock'].includes(directions[id].layout)
+          ? 'Specifications'
+          : ['mast', 'arch', 'folio'].includes(directions[id].layout)
+            ? 'Explorer'
+            : 'Guided',
+        ['Guided', 'Explorer', 'Specifications'],
+      ),
+      range('yaw', 'Front angle', 0, -180, 180, 1),
+      range('widthScale', 'Product width', 1, 0.5, 1.6),
+      range('heightScale', 'Product height', 1, 0.5, 1.6),
+      range('depthScale', 'Product depth', 1, 0.5, 1.6),
       range('tilt', 'Roll angle', 0, -35, 35, 1),
       range('travel', 'Scroll per view', 0.97, 0.55, 1.7),
       range('speed', 'Rotation amount', 1, 0, 1.6, 0.1),

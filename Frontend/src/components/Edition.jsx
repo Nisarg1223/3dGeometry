@@ -1,3 +1,4 @@
+import { destination } from './links';
 import ParticlePage from './ParticlePage';
 import { useRef } from 'react';
 import Workflow from './Workflow';
@@ -57,7 +58,7 @@ function OriginalEdition({ template, values: v, mini = false }) {
             {mini ? (
               <b className="action">{v.button} ↗</b>
             ) : (
-              <button className="action" onClick={() => jump(0)}>
+              <button className="action" onClick={() => destination(v.ctaUrl)?location.assign(destination(v.ctaUrl)):jump(0)}>
                 {v.button} ↓
               </button>
             )}

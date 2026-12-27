@@ -226,6 +226,14 @@ TEMPLATES.push(...MEDIA.map(([id, name, brand, badge, headline, body, button, no
 TEMPLATES.push(...AUTH, ...EDITIONS, ...COLLECTIONS, iris, ...scrollModels, ...PARTICLES);
 TEMPLATES.forEach((t,i)=>{if(t.category==="Product launch" || ["earbuds","dune"].includes(t.id)) TEMPLATES[i]=launchPage(t)});
 
+for(const t of TEMPLATES){
+ if(t.layout==='auth')Object.assign(t.text,{formUrl:'',forgotUrl:'',socialUrls:''});
+ else {
+  t.text.ctaUrl='';
+  if(!['launch','iris','collection','edition'].includes(t.layout))t.text.navUrls='';
+ }
+}
+
 // Position, look and motion of the text block, shared by every template.
 export const TEXT_CONTROLS = [
   ['Text placement', [
@@ -243,10 +251,8 @@ export const TEXT_CONTROLS = [
 ];
 
 export const defaultsFor = (t) => ({
+  ...(t.layout==='launch'&&{modelData:'',textureData:'',logoData:'',modelName:'',textureName:'',logoName:'',surface:0,materials:[]}),
   ...t.text,
   ...Object.fromEntries([...t.controls, ...TEXT_CONTROLS.flatMap(([, list]) => list)].map((c) => [c.key, c.value])),
   ...(t.ink && { textColor: t.ink }),
 });
-
-export const buildKeyFor = (t, v) =>
-  t.controls.filter((c) => !c.live).map((c) => v[c.key]).join('|');
