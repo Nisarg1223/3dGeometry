@@ -1,3 +1,4 @@
+import { directions } from './directions';
 // Three stops along the product tour. The order matches the three camera views.
 const releases = {
   earbuds: [
@@ -102,20 +103,6 @@ const notes = {
     'Mark the end of a lap without stopping the full session. | Contrast bands separate effort and recovery periods. | Large numerals put the current split at the center of the dial.',
   cup: 'A satin finish catches soft highlights along the rim. | A generous loop leaves room for a comfortable grip. | The broad bowl holds a long morning coffee with space for milk.',
 };
-const themes = {
-  earbuds: ['#f3f8fe', '#4fb8ff', 'sans'],
-  dune: ['#151821', '#582c14', 'serif'],
-  smartwatch: ['#fcefe6', '#ff794b', 'display'],
-  can: ['#fff5de', '#ffcf3c', 'display'],
-  sunglasses: ['#fff0c5', '#ffc777', 'serif'],
-  serum: ['#f2f9ee', '#9de0a7', 'serif'],
-  headset: ['#fffaff', '#c3adff', 'sans'],
-  controller: ['#e9f9ff', '#62dbfa', 'display'],
-  smartspeaker: ['#fff3e2', '#ffbd79', 'sans'],
-  lamp: ['#f7f3ef', '#ffc182', 'serif'],
-  bottle: ['#e7f7ea', '#ffb178', 'display'],
-  lipstick: ['#fff3ed', '#ff94a9', 'serif'],
-};
 const select = (key, label, value, choices) => ({
   type: 'select',
   key,
@@ -135,8 +122,14 @@ const range = (key, label, value, min, max, step = 0.05) => ({
 const color = (key, label, value) => ({ type: 'color', key, label, value });
 export function launchPage(t) {
   const { id, artwork } = t;
-  const existing = Object.fromEntries(t.controls.map((c) => [c.key, c.value]));
-  const [ink, signal, font] = themes[id] || [existing.ink, existing.accent, existing.font];
+
+  const {
+    colors: [background, ink, signal, primary, trim],
+    font,
+    composition,
+    nav,
+    button,
+  } = directions[id];
   const [badge, items, details, title, story] = releases[id] || [];
   const legacy = t.controls.filter((c) =>
     ['shell', 'roughness', 'lid', 'lift', 'rings', 'horizon', 'sand', 'liquid', 'cap', 'duneHeight'].includes(
@@ -149,7 +142,7 @@ export function launchPage(t) {
     layout: 'launch',
     text: {
       ...t.text,
-      nav: 'Overview, Features, Contact',
+      nav,
       badge: badge || t.text.badge,
       items: items || t.text.items,
       notes: details || notes[artwork],
@@ -157,23 +150,33 @@ export function launchPage(t) {
       story: story || t.text.story,
       contact: 'Get in touch',
       email: 'hello@example.com',
-      button: artwork ? t.text.button : 'Explore ' + t.text.brand,
+      button,
     },
     controls: [
-      color('background', 'Backdrop', existing.background),
+      color('background', 'Backdrop', background),
       color('ink', 'Typography', ink),
       color('signal', 'Emphasis', signal),
-      select('font', 'Typeface', font, ['sans', 'serif', 'display', 'mono']),
+      select('font', 'Typeface', font, [
+        ...new Set(Object.values(directions).map((d) => d.font)),
+        'sans',
+        'serif',
+        'display',
+        'mono',
+      ]),
       range('size', 'Headline size', 1, 0.65, 1.3),
-      select(
-        'composition',
-        'Opening position',
-        existing.composition === 'reverse' || t.layout === 'right' ? 'reverse' : 'split',
-        ['split', 'reverse'],
+      select('composition', 'Opening position', composition, ['split', 'reverse']),
+      range(
+        'radius',
+        'Button radius',
+        ['jetbrains-mono', 'barlow-condensed', 'bebas-neue', 'dm-serif-display', 'unbounded'].includes(font)
+          ? 3
+          : 40,
+        0,
+        40,
+        1,
       ),
-      range('radius', 'Button radius', font === 'mono' ? 2 : 40, 0, 40, 1),
-      ...(legacy.length ? [] : [color('primary', 'Product color', existing.primary || existing.accent)]),
-      color('accent', 'Trim', existing.highlight || existing.accent || '#ffc675'),
+      ...(legacy.length ? [] : [color('primary', 'Product color', primary)]),
+      color('accent', 'Trim', trim),
       ...legacy,
       range('zoom', 'Object scale', 1, 0.65, 1.3),
       range('tilt', 'Roll angle', 0, -35, 35, 1),

@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { savedValues } from '../templates/share';
+import { useEffect, useState, useMemo } from 'react';
 import TemplatePreview from './TemplatePreview';
 import { defaultsFor, TEXT_CONTROLS } from '../templates';
 
@@ -19,14 +20,6 @@ function groupsFor(tab, controls) {
     ? [['Colors', (c) => c.type === 'color'], ['Shape and material', (c) => c.type === 'range' && !common.includes(c.key)]]
     : [['Placement', (c) => PLACEMENT.includes(c.key)], ['Motion and light', (c) => EFFECTS.includes(c.key)]];
   return groups.map(([title, match]) => [title, controls.filter(match)]).filter(([, list]) => list.length);
-}
-
-function load(template) {
-  try {
-    return { ...defaultsFor(template), ...JSON.parse(localStorage.getItem(storageKey(template.id))) };
-  } catch {
-    return defaultsFor(template);
-  }
 }
 
 function Control({ control: c, value, onChange }) {
@@ -62,7 +55,7 @@ function Control({ control: c, value, onChange }) {
 
 export default function Editor({ template }) {
   // `past` holds earlier versions for Undo; `last` merges one drag or typing run into one step.
-  const [state, setState] = useState(() => ({ values: load(template), past: [], future: [], last: null }));
+  const [state, setState] = useState(() => ({ values: savedValues(template), past: [], future: [], last: null }));
   const [tab, setTab] = useState('text');
   const [replay, setReplay] = useState(0);
   const [expanded, setExpanded] = useState(false);
@@ -81,7 +74,7 @@ export default function Editor({ template }) {
   const groups = page ? [[iris ? (tab === 'art' ? 'Scroll and model' : 'Color palette') : tab === 'art' ? (collection ? 'Photos and motion' : launch ? '3D product and motion' : 'Illustration and motion') : 'Page style',
     template.controls.filter(c => (iris ? c.type === 'range' : collection ? c.key.startsWith('photo') || ['focus','zoom','speed'].includes(c.key) : launch ? !['background','ink','signal','font','size','composition','radius'].includes(c.key) : ART.includes(c.key)) === (tab === 'art'))]] : groupsFor(tab, template.controls);
   const writing = tab === 'text' || tab === 'sections';
-  const defaults = defaultsFor(template);
+  const defaults = useMemo(() => defaultsFor(template), [template]);
 
   // Takes one key and value, or an object of several (used when dragging text).
   const change = (key, value) => setState((s) => {
@@ -111,8 +104,11 @@ export default function Editor({ template }) {
   const isChanged = (keys) => keys.some((k) => values[k] !== defaults[k]);
 
   useEffect(() => {
-    try { localStorage.setItem(storageKey(template.id), JSON.stringify(values)); } catch { /* storage full or blocked */ }
-  }, [template.id, values]);
+    const saved = launch
+      ? { launchVersion: 2, edits: Object.fromEntries(Object.entries(values).filter(([k,v]) => defaults[k] !== v)) }
+      : values;
+    try { localStorage.setItem(storageKey(template.id), JSON.stringify(saved)); } catch { /* storage full or blocked */ }
+  }, [template.id, values, launch, defaults]);
 
   return (
     <main className={expanded ? "editor expanded" : "editor"}>

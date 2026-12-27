@@ -39,27 +39,92 @@ function studioObject(id, root, v) {
     case 'can': {
       const citrus = id === 'edition-can';
       const paper = print(
-        [
-          [brand, 530, '900 italic 304px Arial'],
-          [citrus ? 'LEMON   /   YUZU' : 'SPARKLING FRUIT', 641, 'bold 49px monospace'],
-          [citrus ? '330 ml' : 'ICE COLD', 923, '44px Arial'],
-        ],
+        citrus
+          ? [
+              [brand, 532, 'italic 900 310px Georgia'],
+              ['LEMON  +  YUZU', 641, 'bold 52px Arial'],
+              ['SEA SALT   /   330 ML', 944, '32px monospace'],
+            ]
+          : [
+              [brand, 575, 'italic 1000 395px Arial'],
+              ['BERRY   POP', 691, 'bold 68px Arial'],
+              ['SPARKLING    •    330 ML', 916, '36px monospace'],
+            ],
         primary,
-        '#fff9db',
+        citrus ? '#0a431f' : '#fff6c4',
         (c) => {
-          c.fillStyle = v.accent;
-          for (let j = 0; j < 14; j++) {
+          if (citrus) {
+            c.fillStyle = '#ffffba';
             c.beginPath();
-            c.arc(510, 284, 179, j * 0.449, j * 0.449 + 0.4);
-            c.lineTo(510, 284);
+            c.arc(512, 236, 149, 0, pi * 2);
             c.fill();
+            for (let j = 0; j < 10; j++) {
+              c.fillStyle = v.accent;
+              c.beginPath();
+              c.moveTo(512, 236);
+              c.arc(512, 236, 132, (j * pi) / 5 + 0.04, ((j + 1) * pi) / 5 - 0.04);
+              c.fill();
+            }
+            c.fillStyle = '#115d39';
+            c.beginPath();
+            c.ellipse(627, 93, 90, 31, -0.42, 0, 2 * pi);
+            c.fill();
+            for (let i = 0; i < 5; i++) {
+              c.beginPath();
+              c.moveTo(0, 741 + 28 * i);
+              for (let j = 0; j < 1024; j += 4) c.lineTo(j, 741 + 28 * i + 26 * Math.sin(j * 0.012));
+              c.strokeStyle = '#fff9ca';
+              c.lineWidth = 14;
+              c.stroke();
+            }
+          } else {
+            c.fillStyle = '#8a053c';
+            c.beginPath();
+            for (let j = 0; j < 64; j++) {
+              const a = (j * pi) / 32,
+                r = j % 2 ? 320 : 460;
+              c.lineTo(512 + Math.cos(a) * r, 484 + Math.sin(a) * r * 0.79);
+            }
+            c.fill();
+            c.fillStyle = v.accent;
+            for (let j = 0; j < 36; j++) {
+              c.beginPath();
+              c.arc((j * 211) % 1024, 65 + ((j * 147) % 895), 6 + (j % 4) * 4, 0, 2 * pi);
+              c.fill();
+            }
           }
-          for (let j = 0; j < 5; j++) c.fillRect(0, 735 + j * 18, 1024, 7);
         },
       );
+      paper.metalness = 0.25;
+      paper.roughness = 0.27;
+      const beads = new T.InstancedMesh(
+        new T.SphereGeometry(1, 8, 6),
+        new T.MeshPhysicalMaterial({
+          color: 0xffffff,
+          transparent: true,
+          opacity: 0.32,
+          roughness: 0.07,
+          metalness: 0.48,
+        }),
+        166,
+      );
+      const droplet = new T.Object3D();
+      for (let i = 0; i < beads.count; i++) {
+        const a = i * 2.39996,
+          r = 0.009 + 0.026 * (Math.sin(i * 7.34) * 0.5 + 0.5) ** 3;
+        droplet.position.set(
+          0.888 * Math.sin(a),
+          (((i * 73) % 167) / 167) * 2.89 - 1.445,
+          0.888 * Math.cos(a),
+        );
+        droplet.scale.set(r, r * 1.25, r);
+        droplet.updateMatrix();
+        beads.setMatrixAt(i, droplet.matrix);
+      }
+      root.add(beads);
       paper.map.wrapS = T.RepeatWrapping;
       paper.map.repeat.x = 2;
-      paper.map.offset.x = id === 'can' ? 0.33 : 0.5;
+      paper.map.offset.x = id === 'can' ? 0.61 : 0.49;
       cyl(0.89, 2.94, paper);
       for (const side of [-1, 1]) {
         cyl(side > 0 ? 0.75 : 0.89, 0.22, steel, 0, 1.58 * side, 0, side > 0 ? 0.89 : 0.75);
@@ -74,6 +139,39 @@ function studioObject(id, root, v) {
       return (p) => {
         tab.rotation.x = pi / 2 - 0.58 * Math.max(0, 1 - Math.abs(p - 4));
       };
+    }
+    case 'headset': {
+      box(3.42, 1.65, 1.19, body, 0, 0, 0, 0.53);
+      const visor = new T.MeshPhysicalMaterial({
+        color: 0x08150e,
+        roughness: 0.16,
+        metalness: 0.42,
+        clearcoat: 1,
+      });
+      box(3.31, 1.5, 0.53, visor, 0, 0, 0.47, 0.25);
+      for (const x of [-1, 1]) {
+        box(0.54, 0.038, 0.045, glow, x * 1.02, 0.47, 0.74, 0.018);
+        for (let i = 0; i < 3; i++)
+          cyl(0.052, 0.05, dark, x * (0.9 + i * 0.15), -0.43, 0.733).rotation.x = pi / 2;
+        cyl(0.28, 0.25, steel, x * 1.68, 0.06, -0.04).rotation.z = pi / 2;
+        ring(0.38, 0.125, dark, x * 0.67, 0, -0.65);
+        ring(0.277, 0.024, accent, x * 0.67, 0, -0.68);
+        add(new T.CircleGeometry(0.276, 48), visor, x * 0.67, 0, -0.68).rotation.y = pi;
+      }
+      k.tube(
+        [
+          [-1.7, 0, 0],
+          [-1.76, 0.05, -1.33],
+          [0, 0.24, -2.68],
+          [1.76, 0.05, -1.33],
+          [1.7, 0, 0],
+        ],
+        0.16,
+        dark,
+      );
+      box(1.66, 0.6, 0.32, body, 0, 0.22, -2.61, 0.14);
+      label(1.06, 0.235, print([[brand, 684, 'bold 314px Arial']], '#06100b', v.accent), 0, 0, 0.741);
+      break;
     }
     case 'edition-camera': {
       box(3.8, 2.25, 1.1, dark, 0, 0, 0, 0.19);
@@ -350,6 +448,18 @@ function studioObject(id, root, v) {
           id === 'serum' ? -0.59 : -0.11,
         );
       }
+      if (id === 'smartspeaker') {
+        const weave = new T.InstancedMesh(new T.SphereGeometry(0.024, 5, 4), body, 16 * 144);
+        const dot = new T.Object3D();
+        for (let i = 0; i < weave.count; i++) {
+          const a = (((i % 144) + (Math.floor(i / 144) % 2) * 0.5) * pi) / 72;
+          dot.position.set(1.356 * Math.cos(a), -0.94 + 0.12 * Math.floor(i / 144), 1.356 * Math.sin(a));
+          dot.scale.y = 1.85;
+          dot.updateMatrix();
+          weave.setMatrixAt(i, dot.matrix);
+        }
+        root.add(weave);
+      }
       if (id === 'smartwatch') {
         label(
           1.12,
@@ -366,6 +476,14 @@ function studioObject(id, root, v) {
         };
       }
       if (id === 'controller') {
+        for (const sign of [-1, 1]) {
+          box(0.82, 0.18, 0.61, dark, sign * 1.03, 0.86, -0.02, 0.078);
+          ring(0.245, 0.027, steel, sign * 0.65, -0.25, 0.66);
+        }
+        box(0.98, 0.49, 0.09, dark, 0, 0.36, 0.35, 0.04);
+        box(0.79, 0.023, 0.04, glow, 0, 0.57, 0.4, 0.008);
+        for (let i = 0; i < 5; i++)
+          cyl(0.024, 0.06, steel, -0.12 + i * 0.06, -0.05, 0.37).rotation.x = pi / 2;
         const sticks = root.children.slice(3, 7);
         return (p) =>
           sticks.forEach((stick, i) => {
