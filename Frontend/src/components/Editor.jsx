@@ -74,11 +74,12 @@ export default function Editor({ template }) {
     const name = template.chapters[i+1];
     return [[key, `0${i+2} · ${name} heading`], [key+'Body', name+' description']];
   })) : {};
-  const page = iris || collection || template.layout === 'edition';
+  const launch = template.layout === 'launch';
+  const page = launch || iris || collection || template.layout === 'edition';
   const tabs = iris ? [['text','Intro'],['sections','Chapters'],['style','Colors'],['art','Motion']] : collection ? PAGE_TABS.map(([id,label])=>[id,id==='art'?'Photos':label]) : page ? PAGE_TABS : TABS;
   const words = Object.keys(template.text).filter(k => !page || SECTIONS.includes(k) === (tab === 'sections'));
-  const groups = page ? [[iris ? (tab === 'art' ? 'Scroll and model' : 'Color palette') : tab === 'art' ? (collection ? 'Photos and motion' : 'Illustration and motion') : 'Page style',
-    template.controls.filter(c => (iris ? c.type === 'range' : collection ? c.key.startsWith('photo') || ['focus','zoom','speed'].includes(c.key) : ART.includes(c.key)) === (tab === 'art'))]] : groupsFor(tab, template.controls);
+  const groups = page ? [[iris ? (tab === 'art' ? 'Scroll and model' : 'Color palette') : tab === 'art' ? (collection ? 'Photos and motion' : launch ? '3D product and motion' : 'Illustration and motion') : 'Page style',
+    template.controls.filter(c => (iris ? c.type === 'range' : collection ? c.key.startsWith('photo') || ['focus','zoom','speed'].includes(c.key) : launch ? !['background','ink','signal','font','size','composition','radius'].includes(c.key) : ART.includes(c.key)) === (tab === 'art'))]] : groupsFor(tab, template.controls);
   const writing = tab === 'text' || tab === 'sections';
   const defaults = defaultsFor(template);
 
@@ -134,7 +135,7 @@ export default function Editor({ template }) {
         <div className="panel-body" key={tab}>
           {writing ? <fieldset><legend>{tab === 'sections' ? (iris ? 'Scroll chapters' : 'Details and contact') : 'Words'}</legend>{words.map((key) => (
             <label key={key} className="field">
-              <span>{template.model && key==='notes' ? 'Three part descriptions (separate with |)' : chapterLabels[key] ?? (page ? PAGE_LABELS : LABELS)[key]}</span>
+              <span>{launch && key==='notes' ? 'Three feature descriptions (separate with |)' : launch && key==='items' ? 'Three features (separate with |)' : template.model && key==='notes' ? 'Three part descriptions (separate with |)' : chapterLabels[key] ?? (page ? PAGE_LABELS : LABELS)[key]}</span>
               {(['body','items','notes','story'].includes(key) || key.endsWith('Body'))
                 ? <textarea rows="4" value={values[key]} onChange={(e) => change(key, e.target.value)} />
                 : <input type="text" value={values[key]} onChange={(e) => change(key, e.target.value)} />}

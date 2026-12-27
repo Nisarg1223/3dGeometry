@@ -1,3 +1,4 @@
+import {launchPage} from './launch';
 import { PARTICLES } from './particles';
 import { scrollModels } from './scrollModels';
 import { iris } from './iris';
@@ -223,6 +224,7 @@ TEMPLATES.push(...MEDIA.map(([id, name, brand, badge, headline, body, button, no
 })));
 
 TEMPLATES.push(...AUTH, ...EDITIONS, ...COLLECTIONS, iris, ...scrollModels, ...PARTICLES);
+TEMPLATES.forEach((t,i)=>{if(t.category==="Product launch" || ["earbuds","dune"].includes(t.id)) TEMPLATES[i]=launchPage(t)});
 
 // Position, look and motion of the text block, shared by every template.
 export const TEXT_CONTROLS = [

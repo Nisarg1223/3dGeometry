@@ -15,6 +15,7 @@ export function savedValues(t) {
 // A prompt for an AI coding tool.
 export function promptFor(t) {
   const v = savedValues(t);
+  if(t.layout==='launch') return ['Design a scroll-driven 3D product launch for '+v.brand+' using a perspective camera. Lower and center the object, alternate sides and rotate on X, Y and Z with synchronized word reveals. Pair each pipe-separated feature with its description, then provide a 360° inspection slider and a contact footer with replay. Support mobile and reduced motion.', ...Object.keys(t.text).map(k=>k+': '+v[k]),...t.controls.map(c=>c.label+': '+v[c.key])].join('\n');
   if (t.experience) return [
     'Build a responsive interactive SaaS page for ' + v.brand + '. ' + t.structure,
     'Animate a rotating 3D particle cloud through ' + t.sequence.split(' ').join(' → ') + '. Morph on entry then scrub the last transition and reveal the feature copy on scroll. Include reduced motion, keyboard navigation and a mailto footer. Pair headings and descriptions by splitting on |.',
