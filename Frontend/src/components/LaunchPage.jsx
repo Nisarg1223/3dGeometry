@@ -1,6 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useMemo, useEffect, useRef, useState } from 'react';
 import { launchStage } from '../three/launchStage';
 import './launch.css';
+import './directions.css';
+import LaunchArt from './LaunchArt';
+import { directions } from '../templates/directions';
 
 function Arrow() {
   return (
@@ -31,6 +34,23 @@ export default function LaunchPage({ template, values: v }) {
     api = useRef();
   const [step, setStep] = useState(0);
   const [turn, setTurn] = useState(0);
+  const drag = useRef(null);
+  const design = directions[template.id];
+  const [finish, setFinish] = useState(0);
+  const colors = useMemo(() => [v.primary || v.shell || v.liquid, v.accent, v.ink], [v]);
+  const paintKey = v.primary ? 'primary' : v.shell ? 'shell' : 'liquid';
+  function begin(e) {
+    if (e.button !== 0) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    drag.current = { x: e.clientX, angle: turn };
+  }
+  function rotate(e) {
+    if (drag.current) setTurn(drag.current.angle + (e.clientX - drag.current.x) * 0.72);
+  }
+  function end() {
+    drag.current = null;
+  }
+
   const nav = v.nav.split(',').map((s) => s.trim());
   const items = Array.from(
     { length: 3 },
@@ -62,6 +82,9 @@ export default function LaunchPage({ template, values: v }) {
       const p = media.matches ? active : progress;
       const { x, y } = stage?.draw(p, values, angle, media.matches) || { x: 0.5, y: 0.45 };
       el.style.setProperty('--lx', x * 100 + '%');
+      el.style.setProperty('--phase', p);
+      el.style.setProperty('--arc', p * 24 + 'deg');
+      el.style.setProperty('--drift', Math.sin(p * 1.3) * 6 + '%');
       el.style.setProperty('--ly', y * 100 + '%');
       clearTimeout(settle);
       settle = setTimeout(() => {
@@ -137,7 +160,10 @@ export default function LaunchPage({ template, values: v }) {
       stage?.dispose();
     };
   }, [template.id]);
-  useEffect(() => api.current.update(v, turn), [v, turn]);
+  useEffect(
+    () => api.current.update({ ...v, [paintKey]: colors[finish] }, turn),
+    [v, turn, paintKey, colors, finish],
+  );
   const feature = step >= 2 && step <= 4;
   const field = step - 2;
   const heading = step === 0 ? v.headline : step === 5 ? v.title : items[field] || v.brand;
@@ -146,10 +172,15 @@ export default function LaunchPage({ template, values: v }) {
     <div
       ref={scroll}
       className={'launch-page launch-' + v.font}
+      data-design={design.theme}
+      data-layout={design.layout}
+      data-motion={design.movement}
       tabIndex={0}
       aria-label={template.name + ' launch'}
       style={{
         '--paper': v.background,
+        '--design-face': ['sans', 'serif', 'mono', 'display'].includes(v.font) ? 'var(--face)' : v.font,
+        '--type-size': design.size + 'cqw',
         '--ink': v.ink,
         '--signal': v.signal,
         '--paint': v.primary || v.shell || v.liquid,
@@ -161,9 +192,7 @@ export default function LaunchPage({ template, values: v }) {
     >
       <div className="launch-track">
         <article className="launch-stage" data-stop={step}>
-          <div className="launch-print" aria-hidden="true">
-            {v.brand}
-          </div>
+          <LaunchArt theme={design.theme} brand={v.brand} />
           <div ref={host} className="launch-object" aria-hidden="true" />
           <header>
             <button className="launch-logo" onClick={() => go(0)}>
@@ -206,19 +235,27 @@ export default function LaunchPage({ template, values: v }) {
                 <Words text={heading} />
               </h1>
               <p>{feature ? notes[field] : step === 5 ? v.story : v.body}</p>
-              {step === 5 ? (
-                <label>
-                  Rotate product <output>{turn}°</output>
-                  <input
-                    aria-label="Rotate product"
-                    type="range"
-                    min="-180"
-                    max="180"
-                    value={turn}
-                    onChange={(e) => setTurn(+e.target.value)}
-                  />
-                </label>
-              ) : null}
+              {step === 5 && (
+                <div className="launch-finish">
+                  <div>
+                    {colors.map((color, i) => (
+                      <button
+                        key={i}
+                        style={{ background: color }}
+                        aria-label={['Original finish', 'Accent finish', 'Ink finish'][i]}
+                        aria-pressed={finish === i}
+                        onClick={() => setFinish(i)}
+                      />
+                    ))}
+                  </div>
+                  <button aria-label="Turn left" onClick={() => setTurn((t) => t - 45)}>
+                    ←
+                  </button>
+                  <button aria-label="Turn right" onClick={() => setTurn((t) => t + 45)}>
+                    →
+                  </button>
+                </div>
+              )}
               <button className="launch-action" onClick={() => go(step + 1)}>
                 {step === 0
                   ? v.button
@@ -231,22 +268,28 @@ export default function LaunchPage({ template, values: v }) {
               </button>
             </section>
           )}
-          <div className="launch-rail">
-            <small>0{step + 1} / 06</small>
-            <div>
-              {[v.headline, v.badge, ...items.slice(0, 3), v.title].map((name, i) => (
-                <button
-                  key={i}
-                  aria-label={name}
-                  aria-current={i === step ? 'step' : undefined}
-                  onClick={() => go(i)}
-                />
+          {step === 5 && (
+            <div
+              className="launch-drag"
+              aria-label="Drag horizontally to rotate"
+              onPointerDown={begin}
+              onPointerMove={rotate}
+              onPointerUp={end}
+              onLostPointerCapture={end}
+              onPointerCancel={end}
+            >
+              <small>↔ Drag to rotate</small>
+            </div>
+          )}
+          {step === 0 && (
+            <div className="launch-shortcuts">
+              {items.map((name, i) => (
+                <button key={i} onClick={() => go(i + 2)}>
+                  <b>{design.theme === 'groove' ? ['A1', 'A2', 'B1'][i] : '0' + (i + 1)}</b> {name}
+                </button>
               ))}
             </div>
-            <button onClick={() => go(step + 1)} aria-label="Scroll down">
-              ↓
-            </button>
-          </div>
+          )}
         </article>
       </div>
       <footer>
@@ -267,6 +310,7 @@ export default function LaunchPage({ template, values: v }) {
             className="launch-top"
             onClick={() => {
               setTurn(0);
+              setFinish(0);
               go(0);
             }}
             aria-label="Back to top"
@@ -282,6 +326,7 @@ export default function LaunchPage({ template, values: v }) {
           <button
             onClick={() => {
               setTurn(0);
+              setFinish(0);
               go(0);
             }}
           >

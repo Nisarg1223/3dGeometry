@@ -1,3 +1,4 @@
+import { launchOverrides } from './launchDefaults';
 import { workflows } from './workflows';
 import { TEXT_CONTROLS, defaultsFor } from '.';
 
@@ -9,13 +10,13 @@ export const categoryOf = (t) => t.category
 export function savedValues(t) {
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(`geokit_template_${t.id}`)) ?? {}; } catch { /* use defaults */ }
-  return { ...defaultsFor(t), ...saved };
+  return { ...defaultsFor(t), ...(t.layout === "launch" ? launchOverrides(t.id, saved) : saved) };
 }
 
 // A prompt for an AI coding tool.
 export function promptFor(t) {
   const v = savedValues(t);
-  if(t.layout==='launch') return ['Design a scroll-driven 3D product launch for '+v.brand+' using a perspective camera. Lower and center the object, alternate sides and rotate on X, Y and Z with synchronized word reveals. Pair each pipe-separated feature with its description, then provide a 360° inspection slider and a contact footer with replay. Support mobile and reduced motion.', ...Object.keys(t.text).map(k=>k+': '+v[k]),...t.controls.map(c=>c.label+': '+v[c.key])].join('\n');
+  if(t.layout==='launch') return ['Design a scroll-driven 3D product launch for '+v.brand+' using a perspective camera. Lower and center the object, alternate sides and rotate on X, Y and Z with synchronized word reveals. Pair each pipe-separated feature with its description, then provide a drag-to-rotate inspection with no slider or progress rail and a contact footer with replay. Support mobile and reduced motion.', ...Object.keys(t.text).map(k=>k+': '+v[k]),...t.controls.map(c=>c.label+': '+v[c.key])].join('\n');
   if (t.experience) return [
     'Build a responsive interactive SaaS page for ' + v.brand + '. ' + t.structure,
     'Animate a rotating 3D particle cloud through ' + t.sequence.split(' ').join(' → ') + '. Morph on entry then scrub the last transition and reveal the feature copy on scroll. Include reduced motion, keyboard navigation and a mailto footer. Pair headings and descriptions by splitting on |.',
@@ -68,6 +69,7 @@ export async function downloadHtml(t) {
   const res = await fetch('/player/player.js');
   const script = await res.text();
   if (!res.ok || script.trimStart().startsWith('<')) throw new Error('Player file is missing');
+  const license = (await import("./fontLicenses")).fontLicenses;
   const data = JSON.stringify({ id: t.id, values: savedValues(t) }).replace(/</g, '\\u003c');
   const title = t.name.replace(/&/g, '&amp;').replace(/</g, '&lt;');
   const html = `<!doctype html>
@@ -79,6 +81,7 @@ export async function downloadHtml(t) {
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Bricolage+Grotesque:wght@700&family=Caveat:wght@600&family=Inter:wght@300;400;500;600;700&display=swap">
 </head>
 <body>
+<!-- ${license.replaceAll("--","- -")} -->
 <div id="root"></div>
 <script>window.__TEMPLATE__ = ${data};</script>
 <script>${script.replace(/<\/script/gi, '<\\/script')}</script>

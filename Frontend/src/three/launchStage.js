@@ -1,3 +1,4 @@
+import { directions } from '../templates/directions';
 import * as T from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { buildProduct } from './launchObjects';
@@ -31,6 +32,7 @@ function dispose(group) {
 }
 
 export function launchStage(host, id) {
+  const design = directions[id];
   const canvas = document.createElement('canvas');
   const context = canvas.getContext('webgl2', { alpha: true, antialias: true });
   if (!context) return null;
@@ -103,13 +105,45 @@ export function launchStage(host, id) {
       const track = (...stops) => T.MathUtils.lerp(stops[index], stops[index + 1], t);
       const mobile = width / height <= 1.09;
       const side = v.composition === 'reverse' ? -1 : 1;
-      const x = mobile
-        ? track(0.48, 0.5, 0.535, 0.465, 0.535, 0.5)
-        : 0.5 + side * track(0.224, 0, -0.226, 0.226, -0.226, 0.226);
-      const y = mobile
-        ? track(0.303, 0.462, 0.31, 0.31, 0.31, 0.31)
-        : track(0.456, 0.554, 0.51, 0.48, 0.515, 0.48);
-      const z = track(0, -1.32, 0.6, 0.16, 0.74, 0);
+      const hero = track(1, 0, 0, 0, 0, 0);
+      const path = Math.sin(t * Math.PI);
+      const motion = still ? 0 : path * v.speed;
+      // x excursion, vertical lift, depth, yaw and bank during transitions.
+      const [dx, dy, dz, pan, bank] = {
+        case: [0, -0.055, 0.5, 0.4, -0.07],
+        arch: [0.03, -0.06, 0.18, 0.7, 0],
+        steps: [0, 0.045, 0.67, 0.16, 0.28],
+        pop: [-0.05, -0.084, 0.8, Math.PI * 2, 0.4],
+        sweep: [0.07, 0, 0.13, 0.95, 0.06],
+        drop: [0, 0.097, 0.12, 0.12, 0.085],
+        depth: [0, 0, 1.35, 0.18, 0.04],
+        bank: [-0.042, -0.04, 0.45, -0.62, 0.38],
+        echo: [0, -0.025, 0.65, 0.51, 0],
+        draft: [0, 0, 0.12, -1.4, -0.08],
+        summit: [0.035, -0.1, 0.28, 0.84, 0.21],
+        swipe: [-0.075, 0.02, 0.43, 0.2, -0.28],
+        twist: [0.032, 0.05, 0.31, -Math.PI, 0.24],
+        focus: [0, 0.008, 1.05, 0.33, 0],
+        bloom: [0, -0.073, 0.53, -0.58, -0.12],
+        type: [0.02, 0, 0.6, 0.35, 0.18],
+        spin: [0, 0.035, 0.43, 0.08, 0.72],
+        bounce: [0.058, -0.095, 0.47, -0.32, -0.29],
+        page: [-0.04, 0, 0.4, 0.83, 0.03],
+        light: [0, -0.036, 0.5, -0.18, 0],
+        lap: [0.042, 0.074, 0.66, 0.72, -0.36],
+        pour: [0.022, -0.05, 0.26, 0.11, -0.38],
+      }[design.movement];
+      const x =
+        (mobile
+          ? track(0.48, 0.5, 0.535, 0.465, 0.535, 0.5)
+          : 0.5 + side * track(Math.abs(design.x - 0.5), 0, -0.226, 0.226, -0.226, 0.226)) +
+        dx * motion * (mobile ? 0.35 : 1);
+      const y =
+        (mobile
+          ? track(0.303, 0.462, 0.31, 0.31, 0.31, 0.31)
+          : track(design.y, 0.535, 0.5, 0.475, 0.495, 0.46)) +
+        dy * motion * (mobile ? 0.35 : 1);
+      const z = track(0, -1.32, 0.6, 0.16, 0.74, 0) + dz * motion;
       const halfH = (10 - z) * aspectY;
       pivot.position.set((x * 2 - 1) * halfH * camera.aspect, (1 - y * 2) * halfH, z);
       const wide = ['sunglasses', 'headset', 'controller', 'edition-keys', 'edition-speaker'].includes(id);
@@ -117,8 +151,15 @@ export function launchStage(host, id) {
         (mobile ? 0.39 : 0.592) / span.y,
         ((mobile ? 0.745 : 0.425) * camera.aspect) / span.x,
       );
-      pivot.scale.setScalar(20 * aspectY * fit * v.zoom * (id === 'earbuds' ? 0.81 : wide ? 0.9 : 0.94));
-      const roll = id === 'edition-vinyl' ? p * Math.PI : track(-0.105, 0.04, 0.1, -0.1, 0.09, -0.04);
+      pivot.scale.setScalar(
+        20 *
+          aspectY *
+          fit *
+          v.zoom *
+          (1 + hero * (design.scale - 1) * (mobile ? 0.3 : 1)) *
+          (id === 'earbuds' ? 0.81 : wide ? 0.9 : 0.94),
+      );
+      const roll = id === 'edition-vinyl' ? p * Math.PI : track(design.roll, 0.04, 0.1, -0.1, 0.09, -0.04);
       const lookingBack = ['edition-speaker', 'headset', 'sunglasses'].includes(id);
       const yaw = track(
         v.composition === 'reverse' ? 0.23 : -0.34,
@@ -128,13 +169,11 @@ export function launchStage(host, id) {
         0.23,
         -0.25,
       );
-      const spin = still
-        ? 0
-        : Math.sin(Math.PI * t) * v.speed * (index === 1 ? 1.14 : index === 3 ? -0.72 : 0.32);
+      const spin = motion * pan * (index % 2 === 0 ? 1 : -0.72);
       pivot.rotation.set(
         track(...(angles[id] || [0.12, 0.45, 0.05, 0.3, -0.11, 0.08])),
         yaw + spin + (turn * Math.max(0, p - 4) * Math.PI) / 180,
-        roll + (v.tilt * Math.PI) / 180,
+        roll + bank * motion + (v.tilt * Math.PI) / 180,
         'YXZ',
       );
       key.position.set(track(-3, 4, -5, 3, -2, 4), 4, 6);
