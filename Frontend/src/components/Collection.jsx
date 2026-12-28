@@ -1,3 +1,4 @@
+import { useTemplateScroll, scrollView } from './useTemplateScroll';
 import { destination } from './links';
 import { useRef, useState } from 'react';
 import './collection.css';
@@ -119,6 +120,7 @@ function Options({ format, category, items, photo, choose, action }) {
 
 export default function Collection({ template, values: v, mini = false }) {
   const root = useRef(null);
+  useTemplateScroll(root,mini);
   const [subject, setSubject] = useState('');
   const { variant, category, format } = template;
   const nav = v.nav.split(',').slice(0, 3);
@@ -126,7 +128,7 @@ export default function Collection({ template, values: v, mini = false }) {
     .split('|')
     .filter((x) => x.trim())
     .map((x) => x.split(/\s*\/\s*/, 2));
-  const jump = (i) => root.current.querySelectorAll('section,footer')[i]?.scrollIntoView({ block: 'start' });
+  const jump = (i) => scrollView(root.current,{top:root.current.querySelectorAll('section,footer')[i]});
   const choose = (name) => {
     setSubject(name);
     jump(2);
@@ -240,7 +242,7 @@ export default function Collection({ template, values: v, mini = false }) {
             >
               {v.email} →
             </a>
-            <button onClick={() => root.current.scrollTo(0, 0)}>Back to top ↑</button>
+            <button onClick={() => scrollView(root.current,{top:0})}>Back to top ↑</button>
           </footer>
         </>
       )}

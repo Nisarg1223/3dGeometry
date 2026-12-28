@@ -1,3 +1,4 @@
+import { useTemplateScroll, scrollView } from './useTemplateScroll';
 import { destination } from './links';
 import { useRef, useEffect, useState } from 'react';
 import { mountScene } from './particleScene';
@@ -36,16 +37,6 @@ function Features({ kind, v }) {
         </>
       ) : (
         <>
-          {kind === 'lunar' && (
-            <input
-              aria-label="Release checkpoint"
-              type="range"
-              min="0"
-              max={items.length - 1}
-              value={active}
-              onChange={(e) => set(+e.target.value)}
-            />
-          )}
           {options}
           {['pulse', 'lunar'].includes(kind) && <p aria-live="polite">{notes[active]}</p>}
         </>
@@ -61,6 +52,7 @@ export default function ParticlePage({ template, values: v, mini }) {
   const [detail, set] = useState(false);
   const kind = template.experience;
   const nav = v.nav.split(',');
+  useTemplateScroll(root, mini);
   useEffect(() => mountScene(canvas.current, template, v, mini, progress), [template, v, mini]);
   useEffect(() => {
     if (mini) return;
@@ -85,7 +77,7 @@ export default function ParticlePage({ template, values: v, mini }) {
   }, [mini, v.travel]);
   function go(i) {
     const el = root.current;
-    el.scrollTo({
+    scrollView(el, {
       top: [0, el.clientHeight * v.travel, el.scrollHeight][i],
       behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
     });
@@ -154,7 +146,7 @@ export default function ParticlePage({ template, values: v, mini }) {
       {!mini && (
         <div className="p-end">
           <h2>{v.contact}</h2>
-          <a className="p-cta" href={destination(v.ctaUrl)||'mailto:'+v.email}>
+          <a className="p-cta" href={destination(v.ctaUrl) || 'mailto:' + v.email}>
             {v.email}&emsp;↗
           </a>
           <button onClick={() => go(0)}>↑ {nav[0]}</button>

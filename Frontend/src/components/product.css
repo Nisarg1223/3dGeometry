@@ -39,8 +39,7 @@
 .product-screen header,
 .product-screen nav,
 .product-text,
-.product-model,
-.product-line {
+.product-model {
   position: absolute;
 }
 .product-screen header {
@@ -147,7 +146,7 @@
   opacity: var(--reveal, 1);
   max-height: 72%;
   overflow: auto;
-  scrollbar-width: thin;
+  scrollbar-width: none;
   overflow-wrap: anywhere;
   padding: 4px;
 }
@@ -176,24 +175,6 @@
 .product-text :is(label, output) {
   display: block;
   margin-top: 2em;
-}
-.product-text label output {
-  float: right;
-  margin: 0;
-}
-.product-text input {
-  width: 100%;
-  accent-color: var(--spot);
-  display: block;
-  margin-top: 1em;
-  cursor: ew-resize;
-}
-.product-line {
-  bottom: 0;
-  left: 0;
-  height: 3px;
-  background: var(--spot);
-  width: calc(var(--progress) * 100%);
 }
 .part-key {
   font-size: 0.9em;
@@ -411,11 +392,6 @@
   font: italic 1.2em Georgia;
   text-transform: none;
 }
-.solenne .product-line {
-  bottom: auto;
-  top: 0;
-  height: 1px;
-}
 /* AXIS — calibrated instrument */
 .gimbal .product-screen {
   background:
@@ -609,21 +585,6 @@
     transform: none !important;
   }
 }
-.product-text input[type='range']::-webkit-slider-runnable-track {
-  background: linear-gradient(to right, var(--spot) calc(var(--power) * 100%), var(--stroke) 0);
-  height: 3px;
-}
-.product-text input[type='range']::-webkit-slider-thumb {
-  margin-top: -7px;
-  border-color: var(--spot);
-  background: var(--paper);
-}
-.product-text input[type='range']::-moz-range-progress {
-  background: var(--spot);
-}
-.product-text input[type='range']::-moz-range-thumb {
-  border-color: var(--spot);
-}
 .product-text output {
   font-variant-numeric: tabular-nums;
 }
@@ -706,4 +667,25 @@
   .product-scroll .product-screen nav span {
     display: none;
   }
+}
+
+.product-text .model-control {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  margin-top: 1.2em;
+}
+.product-text .model-control output {
+  margin: 0;
+  min-width: 4ch;
+  text-align: center;
+}
+.product-text .model-control button {
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  height: 2.2em;
+  width: 2.2em;
+}
+.product-text .model-control button:disabled {
+  opacity: 0.4;
 }
