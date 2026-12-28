@@ -4,7 +4,7 @@ const { Strategy: GoogleStrategy } = require('passport-google-oauth20');
 const { Router } = require('express');
 const { OAuth2Client } = require('google-auth-library');
 const { JWT_SECRET } = require('../middleware/authMiddleware');
-const { signToken } = require('../controller/authController');
+const { valid, finish, issue } = require('../controller/googleHandoff');
 const db = require('../bd_config/db');
 const User = require('../model/User');
 
@@ -16,25 +16,6 @@ const cookie = 'geomotion_google';
 const path = '/auth/google/callback';
 const random = () => randomBytes(32).toString('base64url');
 
-// Only the editor origin receives the app session. Never put credentials in a URL.
-function finish(res, result) {
-  const origin = new URL(process.env.APP_URL || 'http://localhost:5173').origin;
-  const nonce = random();
-  res.set(
-    'Content-Security-Policy',
-    "default-src 'none'; frame-ancestors 'none'; script-src 'nonce-" + nonce + "'",
-  );
-  const message = JSON.stringify({ type: 'geomotion-google', ...result }).replaceAll('<', '\\u003c');
-  res.send(`<!doctype html><title>Tilzo Labs</title>
-    <p>Return to Tilzo Labs. If sign-in did not finish, close this tab and try again.</p>
-    <script nonce="${nonce}">
-      if (window.opener) {
-        window.opener.postMessage(${message}, ${JSON.stringify(origin)});
-        window.close();
-      }
-    </script>`);
-}
-
 // Passport generates the PKCE verifier. Keep it in the signed callback cookie
 // so no server-side Passport session is needed.
 const stateStore = {
@@ -42,7 +23,13 @@ const stateStore = {
     const state = random();
     req.res.cookie(
       cookie,
-      { state, codeVerifier, nonce: req.googleNonce, expires: Date.now() + 600000 },
+      {
+        state,
+        codeVerifier,
+        challenge: req.query.challenge,
+        nonce: req.googleNonce,
+        expires: Date.now() + 600000,
+      },
       {
         path,
         httpOnly: true,
@@ -110,10 +97,8 @@ let configured = false;
 router.use((req, res, next) => {
   res.set({ 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
   const { CLIENT_ID, CLIENT_SECRET, GOOGLE_CALLBACK_URL } = process.env;
-  if (!CLIENT_ID || !CLIENT_SECRET || !GOOGLE_CALLBACK_URL)
-    return finish(res, { error: 'Google sign-in is not configured.' });
-  if (!db.isDBConnected())
-    return finish(res, { error: 'The account database is unavailable. Try again later.' });
+  if (!CLIENT_ID || !CLIENT_SECRET || !GOOGLE_CALLBACK_URL) return finish(res, 'configuration');
+  if (!db.isDBConnected()) return finish(res, 'database');
   if (!configured) {
     passport.use(
       new GoogleSignIn(
@@ -135,7 +120,7 @@ router.use((req, res, next) => {
 });
 
 router.get('/', (req, res, next) => {
-  if (req.query.code || req.query.error) return finish(res, { error: 'Invalid sign-in request.' });
+  if (req.query.code || req.query.error || !valid(req.query.challenge)) return finish(res, 'invalid');
   req.googleNonce = random();
   return passport.authenticate('google', {
     session: false,
@@ -149,19 +134,13 @@ router.get('/', (req, res, next) => {
 router.get('/callback', (req, res, next) => {
   res.clearCookie(cookie, { path });
   if (req.query.error || typeof req.query.code !== 'string' || !req.query.code)
-    return finish(res, { error: 'Google sign-in was canceled.' });
+    return finish(res, req.query.error === 'access_denied' ? 'canceled' : 'invalid');
 
   return passport.authenticate('google', { session: false }, (err, user, _info, status) => {
-    if (status === 403) return finish(res, { error: 'Sign-in expired. Please try again.' });
-    if (err)
-      return finish(res, {
-        error:
-          err.code === 11000
-            ? 'This email already has an account. Use your original sign-in method.'
-            : 'Google sign-in failed. Please try again.',
-      });
-    if (!user) return finish(res, { error: 'Google could not verify this account.' });
-    return finish(res, { token: signToken(user._id) });
+    if (status === 403) return finish(res, 'expired');
+    if (err) return finish(res, err.code === 11000 ? 'conflict' : 'failed');
+    if (!user) return finish(res, 'unverified');
+    return issue(res, user._id, req.signedCookies[cookie].challenge).catch(() => finish(res, 'database'));
   })(req, res, next);
 });
 

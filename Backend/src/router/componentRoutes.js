@@ -16,6 +16,7 @@ const router = express.Router();
 router.get('/exports/:id/:format',optionalAuth,require('../controller/exports'));
 
 // Authentication
+router.post('/auth/google/exchange', require('../controller/googleHandoff').exchange);
 router.post('/auth/register', register);
 router.post('/auth/login', login);
 router.get('/auth/me', requireAuth, getMe);

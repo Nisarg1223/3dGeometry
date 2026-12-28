@@ -91,33 +91,55 @@ export async function exportBundle(id, format) {
   return format === 'html' ? res.json() : new Uint8Array(await res.arrayBuffer());
 }
 
-// Keep the active editor and any unsaved changes open during Google consent.
-export function loginGoogle() {
+const flowKey = 'tilzo-google-flow';
+function base64url(bytes) {
+  return btoa(String.fromCharCode(...new Uint8Array(bytes)))
+    .replaceAll('+', '-')
+    .replaceAll('/', '_')
+    .replace(/=+$/, '');
+}
+
+export async function loginGoogle() {
   const url = new URL(API_BASE, location.origin);
   url.pathname = url.pathname.replace(/\/api\/?$/, '') + '/auth/google';
-  return new Promise((resolve, reject) => {
-    const popup = window.open(url.href, '_blank', 'popup,width=520,height=680');
-    if (!popup) return reject(new Error('Allow pop-ups for Tilzo Labs and try again.'));
+  if (!crypto.subtle) throw new Error('Open Tilzo Labs on HTTPS or localhost to sign in.');
+  const verifier = base64url(crypto.getRandomValues(new Uint8Array(32)));
+  const challenge = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
+  url.searchParams.set('challenge', base64url(challenge));
+  sessionStorage.setItem(flowKey, JSON.stringify({ verifier, template: location.hash }));
+  location.assign(url.href);
+}
 
-    function cleanUp() {
-      clearInterval(timer);
-      window.removeEventListener('message', receive);
-      popup.close();
-    }
-    function receive(event) {
-      if (event.source !== popup || event.origin !== url.origin || event.data?.type !== 'geomotion-google') return;
-      cleanUp();
-      const { token, error } = event.data;
-      if (!token) return reject(new Error(error || 'Google sign-in failed.'));
-      apiRequest('/auth/me', { headers: { Authorization: 'Bearer ' + token } })
-        .then(({ user }) => resolve({ user, token }), reject);
-    }
-    window.addEventListener('message', receive);
-    const deadline = Date.now() + 600000;
-    const timer = setInterval(() => {
-      if (!popup.closed && Date.now() < deadline) return;
-      cleanUp();
-      reject(new Error('Google sign-in was closed or expired. Try again.'));
-    }, 750);
-  });
+const errors = {
+  canceled: 'Google sign-in was canceled.',
+  configuration: 'Google sign-in is not configured.',
+  database: 'The account database is unavailable. Try again later.',
+  expired: 'Sign-in expired. Please try again.',
+  conflict: 'This email already has an account. Use your original sign-in method.',
+  unverified: 'Google could not verify this account.',
+};
+
+// Run once before mounting React so Strict Mode cannot redeem the ticket twice.
+export async function finishGoogleLogin() {
+  if (!location.hash.startsWith('#google=')) return '';
+  const ticket = location.hash.slice(8);
+  history.replaceState(null, '', location.pathname + location.search);
+  try {
+    const flow = JSON.parse(sessionStorage.getItem(flowKey));
+    sessionStorage.removeItem(flowKey);
+    if (!flow?.verifier) return 'Start sign-in again from the same Tilzo Labs address and tab.';
+    if (/^#[a-zA-Z0-9_-]+$/.test(flow.template))
+      history.replaceState(null, '', location.pathname + location.search + flow.template);
+    if (!/^[A-Za-z0-9_-]{43}$/.test(ticket))
+      return Object.hasOwn(errors, ticket) ? errors[ticket] : 'Google sign-in failed. Please try again.';
+    const { token } = await apiRequest('/auth/google/exchange', {
+      method: 'POST',
+      body: JSON.stringify({ ticket, verifier: flow.verifier }),
+    });
+    if (!token) return 'Google sign-in failed. Please try again.';
+    localStorage.setItem('geokit_token', token);
+    return '';
+  } catch (err) {
+    return err.message || 'Google sign-in failed. Please try again.';
+  }
 }
