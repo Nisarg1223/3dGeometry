@@ -4,7 +4,15 @@ const UserSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true },
     email: { type: String, required: true, unique: true, lowercase: true, trim: true, index: true },
-    passwordHash: { type: String, required: true },
+    passwordHash: {
+      type: String,
+      required() {
+        return !this.googleId;
+      },
+    },
+    googleId: { type: String, unique: true, sparse: true },
+    picture: String,
+    lastGoogleLoginAt: Date,
     stripeCustomer: { type: String, unique: true, sparse: true },
     stripeSubscription: String,
     subscription: {
@@ -15,7 +23,7 @@ const UserSchema = new mongoose.Schema(
     },
     favorites: [{ type: String }], // component slugs
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 module.exports = mongoose.model('User', UserSchema);

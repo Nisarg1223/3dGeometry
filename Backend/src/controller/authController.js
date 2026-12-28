@@ -28,6 +28,7 @@ function sanitizeUser(u) {
     id: String(u._id || u.id),
     name: u.name,
     email: u.email,
+    picture: u.picture,
     subscription: {
       tier: getEffectiveTier(u),
       status: u.subscription?.status || 'active',
@@ -151,4 +152,5 @@ module.exports = {
   getMe,
   toggleFavoriteComponent,
   sanitizeUser,
+  signToken,
 };

@@ -25,7 +25,16 @@ cd Frontend
 npm run dev
 ```
 
-Open http://localhost:5173/#can and choose Artwork. Development uses http://localhost:5000/api by default. Without MongoDB, local test accounts and saved versions disappear on restart and billing is disabled. Production requires MongoDB and JWT_SECRET.
+Open http://localhost:5173/#can and choose Artwork. Development uses http://localhost:3000/api by default. Without MongoDB, local test accounts and saved versions disappear on restart and billing is disabled. Production requires MongoDB and JWT_SECRET.
+
+## Continue with Google
+
+1. Put private settings in `Backend/.env` (see `Backend/.env.example`). The API also reads a repository-root `.env`. Existing process variables take precedence. Set `MONGO_URI` with a database name and write permissions, and set a stable random `JWT_SECRET`.
+2. Use a Google OAuth **Web application** client. Register `http://localhost:3000/auth/google/callback` as an authorized redirect URI. Set `CLIENT_ID`, `CLIENT_SECRET`, and `GOOGLE_CALLBACK_URL` on the server. Use `APP_URL=http://localhost:5173` for the editor. Google sign-in uses only openid, email and profile. It does not use mail credentials or a refresh token.
+3. Restart the API. Check that `http://localhost:3000/api/health` reports `dbConnected: true`. Choose **Sign in → Continue with Google**. The popup returns to the open editor. The first login creates a document in `users` on the configured MongoDB cluster. Repeat logins update the profile by Google ID. Existing password accounts keep their original sign-in method.
+4. For production, route both `/api` and `/auth/google` (including the callback) to the API. Set the HTTPS callback in Google and on the server. Set APP_URL to the exact editor origin. With a separate API host use its origin for both the callback and VITE_API_URL ending in /api. Allow OAuth popups to retain their opener.
+
+Run `npm test --prefix Backend` for simulated Google authentication. Set `TEST_MONGO_URI` to a disposable MongoDB database to also test real writes and repeat sign-in.
 
 ## Customize and export
 
@@ -44,7 +53,7 @@ Build Frontend from the repository root using npm run build --prefix Frontend. T
 ## Stripe setup
 
 1. Start with Stripe test mode. Configure a fixed, licensed recurring USD 19 monthly price. Set STRIPE_PRICE_ID and STRIPE_SECRET_KEY on the server. See Backend/.env.example.
-2. Send checkout.session.completed, customer.subscription.created, customer.subscription.updated, customer.subscription.deleted, invoice.paid and invoice.payment_failed to /api/billing/webhook. Set STRIPE_WEBHOOK_SECRET to that endpoint's signing secret. For development use Stripe CLI forwarding to localhost:5000/api/billing/webhook.
+2. Send checkout.session.completed, customer.subscription.created, customer.subscription.updated, customer.subscription.deleted, invoice.paid and invoice.payment_failed to /api/billing/webhook. Set STRIPE_WEBHOOK_SECRET to that endpoint's signing secret. For development use Stripe CLI forwarding to localhost:3000/api/billing/webhook.
 3. Configure the Stripe billing portal with cancellation enabled. Customers manage subscriptions through the portal. Only active matching subscriptions grant Pro through their paid period. Redirects do not grant access.
 4. Verify checkout, repeat webhooks, renewal, cancellation, failed payment and access expiry with a test account before switching to live credentials. Use separate test and live database records.
 

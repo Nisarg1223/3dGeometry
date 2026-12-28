@@ -4,6 +4,7 @@ const componentRoutes = require('./router/componentRoutes');
 const { isDBConnected } = require('./bd_config/db');
 
 const app = express();
+app.use('/auth/google', require('./router/google'));
 
 app.use(cors({ origin: process.env.APP_URL ? new URL(process.env.APP_URL).origin : true }));
 app.post(

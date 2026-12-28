@@ -1,4 +1,4 @@
-const API_BASE = import.meta.env.VITE_API_URL || (import.meta.env.DEV ? 'http://localhost:5000/api' : '/api');
+const API_BASE = import.meta.env.VITE_API_URL || (import.meta.env.DEV ? 'http://localhost:3000/api' : '/api');
 
 function getAuthHeaders() {
   const token = localStorage.getItem('geokit_token');
@@ -89,4 +89,35 @@ export async function exportBundle(id, format) {
   if (!res.ok) throw Error((await res.json().catch(() => ({}))).error || 'Export unavailable.');
   if (res.headers.get('content-type')?.includes('text/html')) throw Error('Connect the export API first.');
   return format === 'html' ? res.json() : new Uint8Array(await res.arrayBuffer());
+}
+
+// Keep the active editor and any unsaved changes open during Google consent.
+export function loginGoogle() {
+  const url = new URL(API_BASE, location.origin);
+  url.pathname = url.pathname.replace(/\/api\/?$/, '') + '/auth/google';
+  return new Promise((resolve, reject) => {
+    const popup = window.open(url.href, '_blank', 'popup,width=520,height=680');
+    if (!popup) return reject(new Error('Allow pop-ups for GeoMotion and try again.'));
+
+    function cleanUp() {
+      clearInterval(timer);
+      window.removeEventListener('message', receive);
+      popup.close();
+    }
+    function receive(event) {
+      if (event.source !== popup || event.origin !== url.origin || event.data?.type !== 'geomotion-google') return;
+      cleanUp();
+      const { token, error } = event.data;
+      if (!token) return reject(new Error(error || 'Google sign-in failed.'));
+      apiRequest('/auth/me', { headers: { Authorization: 'Bearer ' + token } })
+        .then(({ user }) => resolve({ user, token }), reject);
+    }
+    window.addEventListener('message', receive);
+    const deadline = Date.now() + 600000;
+    const timer = setInterval(() => {
+      if (!popup.closed && Date.now() < deadline) return;
+      cleanUp();
+      reject(new Error('Google sign-in was closed or expired. Try again.'));
+    }, 750);
+  });
 }
