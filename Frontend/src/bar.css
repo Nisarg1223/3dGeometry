@@ -128,3 +128,41 @@
   max-width: 56ch;
   line-height: 1.6;
 }
+
+.google-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 42px;
+  border: 0;
+  background: white;
+  color: #1f1f1f;
+  font-size: 14px;
+  font-weight: 500;
+}
+.google-button:hover { background: #eff4ff; }
+.google-button:disabled { cursor: wait; opacity: .75; }
+.bar .google-button {
+  flex: none;
+  width: auto;
+  min-height: 36px;
+}
+.bar .google-button + button { margin-left: 0; }
+@media (max-width: 760px) {
+  .bar .google-button .google-prefix { display: none; }
+}
+@media (max-width: 540px) {
+  .bar:has(input) {
+    height: auto;
+    flex-wrap: wrap;
+    padding: 8px 10px;
+    gap: 8px;
+  }
+  .bar:has(input) input {
+    order: 1;
+    flex: 1 0 100%;
+  }
+  .bar .google-button { gap: 5px; }
+}

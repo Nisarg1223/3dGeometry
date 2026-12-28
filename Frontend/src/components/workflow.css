@@ -20,7 +20,7 @@
   height: 100cqh;
   padding: 5cqh 6cqw;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) 3px auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
   gap: 2.5cqh;
   background: linear-gradient(125deg, transparent 32%, color-mix(in srgb, var(--accent) 11%, transparent));
 }
@@ -49,7 +49,7 @@
 .wf-info {
   max-height: 100%;
   overflow: auto;
-  scrollbar-width: thin;
+  scrollbar-width: none;
   min-width: 0;
 }
 .wf-steps {
@@ -100,14 +100,6 @@
   filter: none;
   background-image: radial-gradient(var(--linework) 0.7px, transparent 0.8px);
   background-size: 1.7cqw 1.7cqw;
-}
-.wf-track {
-  background: var(--linework);
-}
-.wf-track div {
-  height: 100%;
-  background: var(--accent);
-  transform-origin: left;
 }
 .wf-next {
   justify-self: end;

@@ -531,10 +531,6 @@ a {
   font-size: clamp(20px, 2.6cqw, 32px);
 }
 
-.layout-framed input {
-  width: 180px;
-  accent-color: #ddd;
-}
 
 .layout-minimal .tpl-copy {
   left: 28px;
@@ -989,7 +985,7 @@ input[type='range']::-moz-range-thumb {
   background: linear-gradient(90deg, #7ab8ff, #c58cff);
 }
 
-/* Slider cards and the panel's scroll bar */
+/* Editor controls */
 .panel fieldset {
   background: #101216;
   border: 1px solid var(--line);
@@ -1021,8 +1017,7 @@ input[type='range']::-moz-range-thumb {
 }
 
 .panel-body {
-  scrollbar-width: thin;
-  scrollbar-color: #7ab8ff transparent;
+  scrollbar-width: none;
 }
 
 .layout-poster .tpl-head {
@@ -1052,3 +1047,4 @@ input[type='range']::-moz-range-thumb {
 @media (max-width:360px) {
   .bar:has(.share) button {font-size:11px;padding-inline:4px}
 }
+.panel-body::-webkit-scrollbar { display:none }

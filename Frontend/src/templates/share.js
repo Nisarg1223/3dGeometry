@@ -10,11 +10,15 @@ export const categoryOf = (t) => t.category
 export function savedValues(t) {
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(`geokit_template_${t.id}`)) ?? {}; } catch { /* use defaults */ }
+  if (t.layout === 'framed' && saved.body === 'Slide to take it apart.') delete saved.body;
   return { ...defaultsFor(t), ...(t.layout === "launch" ? launchOverrides(t.id, saved) : saved) };
 }
 
 // A prompt for an AI coding tool.
 export function promptFor(t, values) {
+  return 'Use Lenis within the template scroll container. Hide scrollbars and use scroll or buttons instead of range controls. Respect reduced motion.\n'+descriptionFor(t,values);
+}
+function descriptionFor(t, values) {
   const v = values || savedValues(t);
   if(t.layout==='launch') return ['Design a scroll-driven 3D product launch for '+v.brand+' using a perspective camera. Lower and center the object, alternate sides and rotate on X, Y and Z with synchronized word reveals. Pair each pipe-separated feature with its description, then provide a drag-to-rotate inspection with no slider or progress rail and a contact footer with replay. Support mobile and reduced motion.', ...Object.keys(t.text).map(k=>k+': '+v[k]),...t.controls.map(c=>c.label+': '+v[c.key])].join('\n');
   if (t.experience) return [
@@ -44,7 +48,7 @@ export function promptFor(t, values) {
     `Create original inline SVG artwork depicting ${t.artwork}. Use the ${v.composition} hero layout.`,
     ...(workflows[t.artwork] ? [
       `Pin a ${workflows[t.artwork][0]} demo below the hero. Animate the graphic in both directions as the visitor scrolls.`,
-      'Pair pipe-separated items with notes. Show the active title, description, numbered controls, progress bar and next button. Respect reduced motion.',
+      'Pair pipe-separated items with notes. Show the active title, description, numbered controls and next button. Respect reduced motion.',
       'Link the hero button to the demo. Follow with a detail section and a contact footer.',
     ] : [
       'Follow the hero with a grid of pipe-separated items, a detail section and a contact footer.',

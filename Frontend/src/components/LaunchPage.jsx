@@ -1,3 +1,4 @@
+import { useTemplateScroll, scrollView } from './useTemplateScroll';
 import ProductDemo from './ProductDemo';
 import { destination } from './links';
 import { useMemo, useEffect, useRef, useState } from 'react';
@@ -69,6 +70,7 @@ export default function LaunchPage({ template, values: v }) {
     (_, i) => v.notes.split('|')[i]?.trim() || template.text.notes.split('|')[i],
   );
   const go = (i) => api.current.go(i);
+  useTemplateScroll(scroll);
   useEffect(() => {
     const el = scroll.current,
       box = host.current,
@@ -166,7 +168,7 @@ export default function LaunchPage({ template, values: v }) {
             i = 2;
           } else if (i === 5) i = 3;
         }
-        el.scrollTo({
+        scrollView(el, {
           top: i === 6 ? el.scrollHeight : i * length,
           behavior: instant || media.matches ? 'instant' : 'smooth',
         });

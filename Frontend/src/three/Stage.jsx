@@ -10,18 +10,23 @@ import { SCENES } from './scenes';
 function dispose(root) {
   root.traverse((o) => {
     o.geometry?.dispose();
-    [o.material].flat().forEach((m) => { m?.map?.dispose(); m?.dispose(); });
+    [o.material].flat().forEach((m) => {
+      m?.map?.dispose();
+      m?.dispose();
+    });
     if (o.isInstancedMesh) o.dispose();
   });
 }
 
 /** Renders one template's 3D object. `values` is read every frame; changing
  *  anything in `buildKey` rebuilds only the scene, not the renderer. */
-export default function Stage({ id, values, buildKey }) {
+export default function Stage({ id, values, buildKey, progress }) {
   const host = useRef(null);
   const live = useRef(values);
   const api = useRef(null);
-  useEffect(() => { live.current = values; }, [values]);
+  useEffect(() => {
+    live.current = values;
+  }, [values]);
 
   useEffect(() => {
     const el = host.current;
@@ -56,14 +61,19 @@ export default function Stage({ id, values, buildKey }) {
     resize();
 
     const drag = { x: 0, y: 0, active: false, px: 0, py: 0 };
-    const down = (e) => { Object.assign(drag, { active: true, px: e.clientX, py: e.clientY }); };
+    const down = (e) => {
+      Object.assign(drag, { active: true, px: e.clientX, py: e.clientY });
+    };
     const move = (e) => {
       if (!drag.active) return;
       drag.x += (e.clientX - drag.px) * 0.008;
       drag.y = THREE.MathUtils.clamp(drag.y + (e.clientY - drag.py) * 0.005, -0.8, 0.8);
-      drag.px = e.clientX; drag.py = e.clientY;
+      drag.px = e.clientX;
+      drag.py = e.clientY;
     };
-    const up = () => { drag.active = false; };
+    const up = () => {
+      drag.active = false;
+    };
     el.addEventListener('pointerdown', down);
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
@@ -72,7 +82,8 @@ export default function Stage({ id, values, buildKey }) {
     const clear = () => {
       if (!current) return;
       scene.remove(current.root, current.world);
-      dispose(current.root); dispose(current.world);
+      dispose(current.root);
+      dispose(current.world);
       current = null;
     };
     api.current = () => {
@@ -90,20 +101,31 @@ export default function Stage({ id, values, buildKey }) {
       current = { root, world, ...built };
     };
 
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
     let last = performance.now();
     let time = 0;
     renderer.setAnimationLoop((now) => {
+      const still = reduce.matches;
       const dt = Math.min((now - last) / 1000, 0.05);
       last = now;
       const v = live.current;
       if (!still) time += dt * v.speed;
       if (current) {
         const narrow = camera.aspect < 0.9;
-        current.root.position.set(narrow ? 0 : v.posX, v.posY, 0);
+        const fraction = progress.current;
+        const motion = still ? 0 : fraction;
+        current.root.position.set(
+          narrow ? 0 : v.posX,
+          v.posY + (v.explode == null ? -motion * 0.32 : 0.5),
+          v.explode == null ? motion * 0.6 : 0,
+        );
         current.root.scale.setScalar(v.scale * (narrow ? Math.max(camera.aspect, 0.55) : 1));
-        current.root.rotation.set(drag.y, drag.x, 0);
-        current.update?.(time, v);
+        current.root.rotation.set(
+          drag.y + motion * 0.18,
+          drag.x + motion * (v.explode == null ? 1.65 : 0.38),
+          0,
+        );
+        current.update?.(time, v.explode == null ? v : { ...v, explode: v.explode * fraction });
       }
       composer.render();
     });
@@ -115,15 +137,21 @@ export default function Stage({ id, values, buildKey }) {
       window.removeEventListener('pointerup', up);
       el.removeEventListener('pointerdown', down);
       clear();
-      env.dispose(); pmrem.dispose(); dispose(room);
-      composer.passes.forEach((p) => p.dispose?.()); composer.dispose();
-      renderer.dispose(); renderer.forceContextLoss();
+      env.dispose();
+      pmrem.dispose();
+      dispose(room);
+      composer.passes.forEach((p) => p.dispose?.());
+      composer.dispose();
+      renderer.dispose();
+      renderer.forceContextLoss();
       renderer.domElement.remove();
       api.current = null;
     };
-  }, [id]);
+  }, [id, progress]);
 
-  useEffect(() => { api.current?.(); }, [id, buildKey]);
+  useEffect(() => {
+    api.current?.();
+  }, [id, buildKey]);
 
   return <div ref={host} className="stage" />;
 }

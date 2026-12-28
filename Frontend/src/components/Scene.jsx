@@ -1,3 +1,4 @@
+import { useTemplateScroll } from './useTemplateScroll';
 import { destination } from './links';
 import { useRef } from 'react';
 import AnimatedText, { Counter, RotatingWords } from './AnimatedText';
@@ -13,9 +14,10 @@ const buildKeyFor = (t, v) =>
     .join('|');
 
 const clamp = (n) => Math.round(Math.max(-60, Math.min(60, n)) * 10) / 10;
-const fill = (value, min, max) => ({ '--fill': `${((value - min) / (max - min)) * 100}%` });
 
 export default function Scene({ template, values, onChange, onDragEnd, replay }) {
+  const scroll = useRef(null);
+  const progress = useTemplateScroll(scroll);
   const drag = useRef(null);
   const animated = (text) => (
     <AnimatedText text={text} effect={values.textMotion} speed={values.textSpeed} delay={values.textDelay} />
@@ -51,88 +53,83 @@ export default function Scene({ template, values, onChange, onDragEnd, replay })
   };
 
   return (
-    <div
-      className={`tpl tpl-${template.id} layout-${template.layout}`}
-      style={{
-        '--bg': values.background,
-        '--frame': template.frame,
-        '--accent': values.accent,
-        ...(template.layout === 'media' && { background: values.background, color: values.textColor }),
-      }}
-    >
-      {template.layout === 'media' ? (
-        <MediaStage design={template.id} values={values} />
-      ) : (
-        <Stage id={template.id} values={values} buildKey={buildKeyFor(template, values)} />
-      )}
-      {template.layout === 'media' && values.note && <div className="note">{values.note}</div>}
-      <header className="tpl-head">
-        <strong>{values.brand}</strong>
-        <nav>
-          {values.nav.split(',').map((n, i) =>
-            destination((values.navUrls || '').split(',')[i]) ? (
-              <a key={i} href={destination((values.navUrls || '').split(',')[i])}>
-                {n.trim()}
-              </a>
-            ) : (
-              <span key={i}>{n.trim()}</span>
-            ),
-          )}
-        </nav>
-        {template.layout === 'media' && (
-          <div className="tpl-actions">
-            <a href={destination(values.ctaUrl) || 'mailto:'}>{values.button}</a>
-          </div>
-        )}
-        {template.layout === 'hero' && (
-          <div className="tpl-actions">
-            <a href={destination(values.ctaUrl) || 'mailto:'}>{values.button}</a>
-          </div>
-        )}
-      </header>
+    <div ref={scroll} data-stage-scroll="" tabIndex={0} aria-label={template.name}>
       <div
-        key={`${values.textMotion}-${values.textSpeed}-${values.textDelay}-${replay}`}
-        className={`tpl-copy motion-${values.textMotion}`}
-        onPointerDown={start}
-        onPointerMove={move}
-        onPointerUp={stop}
-        onPointerCancel={stop}
+        className={`tpl tpl-${template.id} layout-${template.layout}`}
         style={{
-          translate: `${values.textX}cqw ${values.textY}cqh`,
-          scale: String(values.textSize),
-          color: values.textColor,
-          animationDuration: `${(['float', 'pulse'].includes(values.textMotion) ? 4 : 1.2) / values.textSpeed}s`,
+          '--bg': values.background,
+          '--frame': template.frame,
+          '--accent': values.accent,
+          ...(template.layout === 'media' && { background: values.background, color: values.textColor }),
         }}
       >
-        {template.layout === 'media' && values.badge && <span className="badge">{values.badge}</span>}
-        {values.textMotion === 'counter' && <Counter speed={values.textSpeed} />}
-        {values.textMotion === 'rotate' && (
-          <RotatingWords words={values.loadingWords} speed={values.textSpeed} />
-        )}
-        <h1>{animated(values.headline)}</h1>
-        <p>{animated(values.body)}</p>
-        {template.layout === 'framed' && (
-          <input
-            type="range"
-            aria-label="Take the product apart"
-            min="0"
-            max="1.2"
-            step="0.01"
-            value={values.explode}
-            style={fill(values.explode, 0, 1.2)}
-            onChange={(e) => onChange('explode', Number(e.target.value))}
+        {template.layout === 'media' ? (
+          <MediaStage design={template.id} values={values} />
+        ) : (
+          <Stage
+            progress={progress}
+            id={template.id}
+            values={values}
+            buildKey={buildKeyFor(template, values)}
           />
         )}
-        <button
-          type="button"
-          onClick={() =>
-            window.location.assign(
-              destination(values.ctaUrl) || 'mailto:?subject=' + encodeURIComponent(values.brand),
-            )
-          }
+        {template.layout === 'media' && values.note && <div className="note">{values.note}</div>}
+        <header className="tpl-head">
+          <strong>{values.brand}</strong>
+          <nav>
+            {values.nav.split(',').map((n, i) =>
+              destination((values.navUrls || '').split(',')[i]) ? (
+                <a key={i} href={destination((values.navUrls || '').split(',')[i])}>
+                  {n.trim()}
+                </a>
+              ) : (
+                <span key={i}>{n.trim()}</span>
+              ),
+            )}
+          </nav>
+          {template.layout === 'media' && (
+            <div className="tpl-actions">
+              <a href={destination(values.ctaUrl) || 'mailto:'}>{values.button}</a>
+            </div>
+          )}
+          {template.layout === 'hero' && (
+            <div className="tpl-actions">
+              <a href={destination(values.ctaUrl) || 'mailto:'}>{values.button}</a>
+            </div>
+          )}
+        </header>
+        <div
+          key={`${values.textMotion}-${values.textSpeed}-${values.textDelay}-${replay}`}
+          className={`tpl-copy motion-${values.textMotion}`}
+          onPointerDown={start}
+          onPointerMove={move}
+          onPointerUp={stop}
+          onPointerCancel={stop}
+          style={{
+            translate: `${values.textX}cqw ${values.textY}cqh`,
+            scale: String(values.textSize),
+            color: values.textColor,
+            animationDuration: `${(['float', 'pulse'].includes(values.textMotion) ? 4 : 1.2) / values.textSpeed}s`,
+          }}
         >
-          {values.button}
-        </button>
+          {template.layout === 'media' && values.badge && <span className="badge">{values.badge}</span>}
+          {values.textMotion === 'counter' && <Counter speed={values.textSpeed} />}
+          {values.textMotion === 'rotate' && (
+            <RotatingWords words={values.loadingWords} speed={values.textSpeed} />
+          )}
+          <h1>{animated(values.headline)}</h1>
+          <p>{animated(values.body)}</p>
+          <button
+            type="button"
+            onClick={() =>
+              window.location.assign(
+                destination(values.ctaUrl) || 'mailto:?subject=' + encodeURIComponent(values.brand),
+              )
+            }
+          >
+            {values.button}
+          </button>
+        </div>
       </div>
     </div>
   );

@@ -3,7 +3,8 @@ import './bar.css';
 import ShareButtons from './components/ShareButtons';
 import Editor from './components/Editor';
 import AuthModal from './components/AuthModal';
-import { fetchMe } from './api/client';
+import GoogleButton from './components/GoogleButton';
+import { fetchMe, loginGoogle } from './api/client';
 import Gallery from './components/Gallery';
 import { TEMPLATES } from './templates';
 
@@ -20,6 +21,8 @@ export default function App() {
   const [template, setTemplate] = useState(fromHash);
   const [user, setUser] = useState(null);
   const [authOpen, setAuthOpen] = useState(false);
+  const [authError, setAuthError] = useState('');
+  const [googleBusy, setGoogleBusy] = useState(false);
   const [query, setQuery] = useState('');
 
   useEffect(() => {
@@ -55,6 +58,22 @@ export default function App() {
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
+  const continueWithGoogle = async () => {
+    setAuthError('');
+    setGoogleBusy(true);
+    try {
+      const result = await loginGoogle();
+      localStorage.setItem('geokit_token', result.token);
+      setUser(result.user);
+      setAuthOpen(false);
+    } catch (err) {
+      setAuthError(err.message || 'Google sign-in failed. Please try again.');
+      setAuthOpen(true);
+    } finally {
+      setGoogleBusy(false);
+    }
+  };
+
   const signOut = () => {
     localStorage.removeItem('geokit_token');
     setUser(null);
@@ -76,7 +95,8 @@ export default function App() {
             onChange={(e) => setQuery(e.target.value)}
           />
         )}
-        <button type="button" onClick={user ? signOut : () => setAuthOpen(true)}>
+        {!user && <GoogleButton loading={googleBusy} onClick={continueWithGoogle} />}
+        <button type="button" disabled={googleBusy} onClick={user ? signOut : () => setAuthOpen(true)}>
           {user ? 'Sign out' : 'Sign in'}
         </button>
         <ShareButtons
@@ -92,7 +112,19 @@ export default function App() {
       ) : (
         <Gallery query={query} clearSearch={() => setQuery('')} />
       )}
-      <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} onSuccess={setUser} />
+      {authOpen && (
+        <AuthModal
+          onClose={() => {
+            setAuthOpen(false);
+            setAuthError('');
+          }}
+          onSuccess={setUser}
+          onGoogle={continueWithGoogle}
+          googleBusy={googleBusy}
+          error={authError}
+          setError={setAuthError}
+        />
+      )}
     </>
   );
 }

@@ -1,3 +1,4 @@
+import { useTemplateScroll, scrollView } from './useTemplateScroll';
 import { destination } from './links';
 import { useEffect, useRef, useState } from 'react';
 import { createLens, portraitPose, ramp } from '../three/iris';
@@ -28,6 +29,7 @@ export default function LensStory({ template, values: v }) {
     notes = split(v.notes);
   const chapter = step < 2 ? step : step < 7 ? 2 : step - 4;
   const go = (i) => api.current.go(i);
+  useTemplateScroll(root);
   useEffect(() => {
     const el = root.current,
       box = stage.current;
@@ -50,7 +52,6 @@ export default function LensStory({ template, values: v }) {
       setStep(step);
       const p = reduced.matches ? stops[step] : progress;
       const white = ramp(p, 0.08, 0.83) * (1 - ramp(p, 2.14, 2.85));
-      css('fraction', progress / 10);
       css('paper', white * 100 + '%');
       css('intro', 1 - ramp(p, 0, 0.64));
       css('diagram', ramp(p, 1.15, 1.5) * (1 - ramp(p, 2.04, 2.35)));
@@ -102,7 +103,7 @@ export default function LensStory({ template, values: v }) {
     reduced.addEventListener('change', schedule);
     api.current = {
       go(i) {
-        el.scrollTo({
+        scrollView(el, {
           top: (stops[i] / 10) * (el.scrollHeight - el.clientHeight),
           behavior: reduced.matches ? 'instant' : 'smooth',
         });
@@ -185,7 +186,9 @@ export default function LensStory({ template, values: v }) {
           <div className="lens-caption" inert={step !== 8}>
             <small>{v.focusBody}</small>
             <h2>{v.focus}</h2>
-            <button onClick={() => destination(v.ctaUrl)?location.assign(destination(v.ctaUrl)):go(0)}>{v.button}&emsp;↑</button>
+            <button onClick={() => (destination(v.ctaUrl) ? location.assign(destination(v.ctaUrl)) : go(0))}>
+              {v.button}&emsp;↑
+            </button>
           </div>
         </div>
         <footer>

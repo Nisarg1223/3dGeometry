@@ -1,19 +1,17 @@
 import React, { useState } from 'react';
 import { X } from 'lucide-react';
+import GoogleButton from './GoogleButton';
 import { loginUser, registerUser } from '../api/client';
 
-export default function AuthModal({ open, onClose, onSuccess }) {
+export default function AuthModal({ onClose, onSuccess, onGoogle, googleBusy, error, setError }) {
   const [mode, setMode] = useState('login');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  const [emailBusy, setLoading] = useState(false);
+  const loading = emailBusy || googleBusy;
 
-  if (!open) return null;
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const authenticate = async () => {
     setError('');
     setLoading(true);
     try {
@@ -22,6 +20,7 @@ export default function AuthModal({ open, onClose, onSuccess }) {
           ? await registerUser({ name, email, password })
           : await loginUser({ email, password });
       localStorage.setItem('geokit_token', res.token);
+      setPassword('');
       onSuccess(res.user);
       onClose();
     } catch (err) {
@@ -52,18 +51,28 @@ export default function AuthModal({ open, onClose, onSuccess }) {
         style={{
           width: '100%',
           maxWidth: '410px',
+          maxHeight: '100%',
+          overflowY: 'auto',
           background: '#15181D',
           border: '1px solid #292E36',
           borderRadius: '12px',
           padding: '24px',
         }}
       >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginBottom: '16px',
+          }}
+        >
           <h2 style={{ fontSize: '18px', fontWeight: 700, color: '#F4F5F6' }}>
             {mode === 'login' ? 'Sign in to GeoMotion' : 'Create GeoMotion Account'}
           </h2>
           <button
             onClick={onClose}
+            disabled={loading}
             aria-label="Close modal"
             style={{ background: 'transparent', border: 'none', color: '#9299A5', cursor: 'pointer' }}
           >
@@ -71,7 +80,17 @@ export default function AuthModal({ open, onClose, onSuccess }) {
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+        <GoogleButton loading={loading} onClick={onGoogle} />
+        <div style={{ textAlign: 'center', color: '#a5acb7', margin: '14px 0', fontSize: 12 }}>
+          or use your email
+        </div>
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            authenticate();
+          }}
+          style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}
+        >
           {mode === 'register' && (
             <input
               type="text"
@@ -122,7 +141,16 @@ export default function AuthModal({ open, onClose, onSuccess }) {
           />
 
           {error && (
-            <div style={{ fontSize: '12px', color: '#FCA5A5', background: 'rgba(239,68,68,0.1)', padding: '8px 10px', borderRadius: '6px' }}>
+            <div
+              role="alert"
+              style={{
+                fontSize: '12px',
+                color: '#FCA5A5',
+                background: 'rgba(239,68,68,0.1)',
+                padding: '8px 10px',
+                borderRadius: '6px',
+              }}
+            >
               {error}
             </div>
           )}
@@ -142,11 +170,18 @@ export default function AuthModal({ open, onClose, onSuccess }) {
             <>
               New to GeoMotion?{' '}
               <button
+                disabled={loading}
                 onClick={() => {
                   setMode('register');
                   setError('');
                 }}
-                style={{ background: 'none', border: 'none', color: '#C5F36A', cursor: 'pointer', fontWeight: 600 }}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: '#C5F36A',
+                  cursor: 'pointer',
+                  fontWeight: 600,
+                }}
               >
                 Create account
               </button>
@@ -155,11 +190,18 @@ export default function AuthModal({ open, onClose, onSuccess }) {
             <>
               Already have an account?{' '}
               <button
+                disabled={loading}
                 onClick={() => {
                   setMode('login');
                   setError('');
                 }}
-                style={{ background: 'none', border: 'none', color: '#C5F36A', cursor: 'pointer', fontWeight: 600 }}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: '#C5F36A',
+                  cursor: 'pointer',
+                  fontWeight: 600,
+                }}
               >
                 Sign in
               </button>

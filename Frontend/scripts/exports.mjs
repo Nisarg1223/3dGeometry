@@ -59,6 +59,7 @@ for (const view of new Set(Object.values(manifest).map((v) => v.view))) {
   const notices = [
     'react',
     'react-dom',
+    'lenis',
     ...(js.includes('THREE') ? ['three'] : []),
     ...Object.keys(pkg.dependencies).filter((d) => d.startsWith('@fontsource/') && view === 'LaunchPage'),
   ]
@@ -87,6 +88,7 @@ for (const view of new Set(Object.values(manifest).map((v) => v.view))) {
       react,
       'react-dom': dom,
       three,
+      lenis: pkg.dependencies.lenis,
       ...(next ? { next: '^16.2.0' } : { vite: pkg.devDependencies.vite }),
     };
     base['package.json'] = strToU8(

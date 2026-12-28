@@ -74,7 +74,7 @@ const pages = [
   [
     'lunar',
     'Nocturne',
-    'Centered celestial poster, constellation and timeline scrubber',
+    'Centered celestial poster, constellation and checkpoint buttons',
     'sphere planet spiral',
     '#180e2d #fff2ef #b47bff #ffce8d',
     'italic',
