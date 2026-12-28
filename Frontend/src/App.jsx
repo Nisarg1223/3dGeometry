@@ -18,12 +18,12 @@ if (location.search.includes('billing=')) {
 }
 const fromHash = () => TEMPLATES.find((t) => `#${t.id}` === window.location.hash);
 
-export default function App() {
+export default function App({ googleError = '' }) {
   const studio = useRef(null);
   const [template, setTemplate] = useState(fromHash);
   const [user, setUser] = useState(null);
-  const [authOpen, setAuthOpen] = useState(false);
-  const [authError, setAuthError] = useState('');
+  const [authOpen, setAuthOpen] = useState(Boolean(googleError));
+  const [authError, setAuthError] = useState(googleError);
   const [googleBusy, setGoogleBusy] = useState(false);
   const [query, setQuery] = useState('');
 
@@ -64,10 +64,7 @@ export default function App() {
     setAuthError('');
     setGoogleBusy(true);
     try {
-      const result = await loginGoogle();
-      localStorage.setItem('geokit_token', result.token);
-      setUser(result.user);
-      setAuthOpen(false);
+      await loginGoogle();
     } catch (err) {
       setAuthError(err.message || 'Google sign-in failed. Please try again.');
       setAuthOpen(true);
