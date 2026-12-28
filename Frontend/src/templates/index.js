@@ -65,12 +65,12 @@ export const TEMPLATES = [
     id: 'watch', name: 'Exploded watch view', layout: 'framed',
     text: {
       brand: 'Meridian', nav: 'Back', headline: 'Inside the Meridian',
-      body: 'Slide to take it apart.', button: 'Reserve yours',
+      body: 'Scroll to take it apart.', button: 'Reserve yours',
     },
     controls: [
       color('background', 'Background', '#030304'), color('case', 'Case and bracelet', '#b8bec6'),
       color('dial', 'Dial', '#15171c'), color('accent', 'Markers and movement', '#c98a5b'),
-      range('roughness', 'Steel roughness', 0.18, 0, 1), range('explode', 'Take apart', 0.8, 0, 1.2, 0.01, true),
+      range('roughness', 'Steel roughness', 0.18, 0, 1), range('explode', 'Maximum separation', 0.8, 0, 1.2, 0.01, true),
       ...common({ scale: 0.65, posY: 0.55, glow: 0.1 }),
     ],
   },
@@ -106,10 +106,10 @@ const EXPLODED = [
 
 TEMPLATES.push(...EXPLODED.map(([id, name, brand, headline, button, shell, accent, background, frame, scale]) => ({
   id, name, layout: 'framed', frame,
-  text: { brand, nav: 'Back', headline, body: 'Slide to take it apart.', button },
+  text: { brand, nav: 'Back', headline, body: 'Scroll to take it apart.', button },
   controls: [
     color('background', 'Background', background), color('shell', 'Body', shell), color('accent', 'Accent parts', accent),
-    range('roughness', 'Body roughness', 0.22, 0, 1), range('explode', 'Take apart', 0.8, 0, 1.2, 0.01, true),
+    range('roughness', 'Body roughness', 0.22, 0, 1), range('explode', 'Maximum separation', 0.8, 0, 1.2, 0.01, true),
     ...common({ scale, posY: 0.35, glow: ['phone', 'keyswitch'].includes(id) ? 0.02 : 0.12 }),
   ],
 })));

@@ -382,7 +382,7 @@
 .lunar .p-options small {
   display: none;
 }
-.lunar .p-options :is(p, input) {
+.lunar .p-options p {
   grid-column: 1/-1;
   accent-color: var(--pop);
   cursor: pointer;

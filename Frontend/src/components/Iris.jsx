@@ -1,3 +1,4 @@
+import { useTemplateScroll, scrollView } from './useTemplateScroll';
 import { destination } from './links';
 import { useEffect, useRef, useState } from 'react';
 import LensStory from './LensStory';
@@ -68,6 +69,7 @@ function ModelStory({ template, values: v }) {
   const [action, setAction] = useState(spec.initial);
   const [part, setPart] = useState(0);
   const notes = v.notes.split('|');
+  useTemplateScroll(scroll);
   useEffect(() => {
     const el = scroll.current,
       box = host.current;
@@ -105,7 +107,6 @@ function ModelStory({ template, values: v }) {
       css('power', input);
       css('stream', Math.max(0, phase - 1.88) * 270 + input * 260);
       css('pins', Math.max(0, 1 - Math.abs(phase - 1) * 2.3));
-      css('progress', phase / 3);
       if (id === 'pulsepad')
         box.parentElement
           .querySelectorAll('.pulse-meter i')
@@ -170,7 +171,7 @@ function ModelStory({ template, values: v }) {
         schedule();
       },
       go(i) {
-        el.scrollTo({
+        scrollView(el, {
           top: (i / 3) * (el.scrollHeight - el.clientHeight),
           behavior: reduced.matches ? 'instant' : 'smooth',
         });
@@ -277,28 +278,39 @@ function ModelStory({ template, values: v }) {
                     ((action % 4) + 1)}
               </output>
             ) : (
-              <label>
-                {spec.action}{' '}
+              <div className="model-control" role="group" aria-label={spec.action}>
+                <span>{spec.action}</span>
+                <button
+                  aria-label={'Decrease ' + spec.action}
+                  disabled={action <= 0}
+                  onClick={() => setAction((a) => Math.max(0, a - 0.05))}
+                >
+                  −
+                </button>
                 <output>
                   {Math.round(action * spec.max)}
                   {spec.unit}
                 </output>
-                <input
-                  type="range"
-                  min="0"
-                  max="1"
-                  step=".005"
-                  aria-label={spec.action}
-                  value={action}
-                  onChange={(e) => setAction(+e.target.value)}
-                />
-              </label>
+                <button
+                  aria-label={'Increase ' + spec.action}
+                  disabled={action >= 1}
+                  onClick={() => setAction((a) => Math.min(1, a + 0.05))}
+                >
+                  +
+                </button>
+              </div>
             ))}
-          <button className="advance" onClick={() => step===3&&destination(v.ctaUrl)?location.assign(destination(v.ctaUrl)):go((step + 1) % 4)}>
+          <button
+            className="advance"
+            onClick={() =>
+              step === 3 && destination(v.ctaUrl)
+                ? location.assign(destination(v.ctaUrl))
+                : go((step + 1) % 4)
+            }
+          >
             {step === 3 ? v.button : chapters[step + 1]} {step === 3 ? '↺' : '↓'}
           </button>
         </section>
-        <div className="product-line" />
       </article>
       <div aria-hidden="true" style={{ height: 520 * v.distance + '%' }} />
     </div>

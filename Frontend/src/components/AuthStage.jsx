@@ -1,5 +1,6 @@
+import { useTemplateScroll } from './useTemplateScroll';
 import { destination, postTarget } from './links';
-import { useState } from 'react';
+import { useState,useRef } from 'react';
 import AnimatedText, { Counter, RotatingWords } from './AnimatedText';
 import './auth.css';
 
@@ -23,6 +24,8 @@ const readable = (hex) => {
 };
 
 export default function AuthStage({ template, values: v, replay, published = false }) {
+  const scroll=useRef(null);
+  useTemplateScroll(scroll);
   const [show, setShow] = useState(false);
   const [quote, setQuote] = useState(0);
   const [mode, setMode] = useState('Sign in');
@@ -35,6 +38,7 @@ export default function AuthStage({ template, values: v, replay, published = fal
 
   return (
     <div
+      ref={scroll}
       className={`tpl auth auth-${variant}`}
       style={{
         '--page': v.background,

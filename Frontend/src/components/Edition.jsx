@@ -1,3 +1,4 @@
+import { useTemplateScroll, scrollView } from './useTemplateScroll';
 import { destination } from './links';
 import ParticlePage from './ParticlePage';
 import { useRef } from 'react';
@@ -11,9 +12,10 @@ export default function Edition(props) {
 
 function OriginalEdition({ template, values: v, mini = false }) {
   const root = useRef(null);
+  useTemplateScroll(root,mini);
   const startup = !mini && template.category === 'SaaS & AI';
   const nav = v.nav.split(',').slice(0, 3);
-  const jump = (i) => root.current.querySelectorAll('section,footer')[i]?.scrollIntoView({ block: 'start' });
+  const jump = (i) => scrollView(root.current,{top:root.current.querySelectorAll('section,footer')[i]});
   const style = {
     background: v.background,
     color: v.ink,
@@ -101,7 +103,7 @@ function OriginalEdition({ template, values: v, mini = false }) {
             <a className="action" href={'mailto:' + encodeURIComponent(v.email.trim()).replace(/%40/g, '@')}>
               {v.email} ↗
             </a>
-            <button onClick={() => root.current.scrollTo(0, 0)}>Back to top ↑</button>
+            <button onClick={() => scrollView(root.current,{top:0})}>Back to top ↑</button>
           </footer>
         </>
       )}

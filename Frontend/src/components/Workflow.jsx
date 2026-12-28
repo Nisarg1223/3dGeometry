@@ -1,3 +1,4 @@
+import { scrollView } from './useTemplateScroll';
 import { useEffect, useRef, useState } from 'react';
 import WorkflowGraphic from './WorkflowGraphic';
 import { workflows } from '../templates/workflows';
@@ -57,7 +58,7 @@ export default function Workflow({ kind, values: v, label, root }) {
     const page = root.current,
       el = track.current;
     const start = page.scrollTop + el.getBoundingClientRect().top - page.getBoundingClientRect().top;
-    page.scrollTo({ top: start + ((el.offsetHeight - page.clientHeight) * i) / Math.max(1, count - 1) });
+    scrollView(page, { top: start + ((el.offsetHeight - page.clientHeight) * i) / Math.max(1, count - 1) });
   };
   return (
     <section
@@ -99,15 +100,12 @@ export default function Workflow({ kind, values: v, label, root }) {
             <WorkflowGraphic kind={kind} phase={2 * progress} label={diagram + ' — ' + steps[active]} />
           </div>
         </div>
-        <div className="wf-track">
-          <div style={{ transform: 'scaleX(' + progress + ')' }} />
-        </div>
         <button
           className="wf-next"
           onClick={() =>
             active < count - 1
               ? jump(active + 1)
-              : track.current.nextElementSibling.scrollIntoView({ block: 'start' })
+              : scrollView(root.current, { top: track.current.nextElementSibling })
           }
         >
           {active < count - 1 ? 'Next step' : 'Continue'} ↓
