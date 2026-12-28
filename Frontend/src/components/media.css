@@ -49,7 +49,7 @@
 .tpl-wall .note { top: 80%; color: #fff; text-shadow: 0 1px 6px #000; }
 
 @media (max-width: 800px) {
-  .layout-media .tpl-head nav, .note { display: none; }
+  .note { display: none; }
   .layout-media .tpl-copy { max-width: 92%; }
   .tpl-columns .media { left: 0; opacity: 0.25; }
   .tpl-columns .tpl-copy { max-width: 90%; }

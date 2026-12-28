@@ -1,7 +1,8 @@
+import useSiteScroll from './useSiteScroll';
 import Assets from './Assets';
 import { get, set } from 'idb-keyval';
 import { savedValues } from '../templates/share';
-import { useEffect, useState, useMemo, useImperativeHandle } from 'react';
+import { useEffect, useRef, useState, useMemo, useImperativeHandle } from 'react';
 import TemplatePreview from './TemplatePreview';
 import { defaultsFor, TEXT_CONTROLS } from '../templates';
 
@@ -160,6 +161,8 @@ export default function Editor({ template, studio }) {
     };
   }, [template]);
   const [tab, setTab] = useState('text');
+  const panelBody = useRef(null);
+  useSiteScroll(panelBody, tab);
   const [replay, setReplay] = useState(0);
   const [expanded, setExpanded] = useState(false);
   const [phone, setPhone] = useState(false);
@@ -342,16 +345,14 @@ export default function Editor({ template, studio }) {
       <aside className="panel" onPointerUp={endStep} onBlur={endStep}>
         <div className="panel-head">
           <h2>{template.name}</h2>
-          {page && (
-            <div className="view-tools">
-              <button className="phone-switch" aria-pressed={phone} onClick={() => setPhone(!phone)}>
-                Phone preview
-              </button>
-              <button aria-pressed={expanded} onClick={() => setExpanded(!expanded)}>
-                {expanded ? 'Edit' : 'Expand'}
-              </button>
-            </div>
-          )}
+          <div className="view-tools">
+            <button className="phone-switch" aria-pressed={phone} onClick={() => setPhone(!phone)}>
+              Phone preview
+            </button>
+            <button aria-pressed={expanded} onClick={() => setExpanded(!expanded)}>
+              {expanded ? 'Edit' : 'Expand'}
+            </button>
+          </div>
         </div>
         <div className="tabs">
           {tabs
@@ -362,7 +363,7 @@ export default function Editor({ template, studio }) {
               </button>
             ))}
         </div>
-        <div className="panel-body" key={tab}>
+        <div className="panel-body" ref={panelBody} key={tab}>
           {warning && <p role="alert">{warning}</p>}
           {launch && tab === 'art' && ready && <Assets values={values} change={change} />}
           {writing ? (

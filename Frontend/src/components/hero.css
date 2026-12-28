@@ -7,6 +7,6 @@
 .layout-hero .tpl-copy button { border-radius: 5px; background: #fff; color: #08080a; border-color: #fff; }
 @media (max-width: 800px) {
   .layout-hero .tpl-head { width: calc(100% - 20px); }
-  .layout-hero .tpl-head nav, .tpl-actions span { display: none; }
+  .tpl-actions span { display: none; }
   .layout-hero .tpl-copy { max-width: 90%; }
 }

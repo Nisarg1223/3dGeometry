@@ -32,7 +32,7 @@ export default function AuthModal({ onClose, onSuccess, onGoogle, googleBusy, er
 
   return (
     <div
-      role="dialog"
+      role="dialog" data-lenis-prevent
       aria-modal="true"
       aria-label="Tilzo Labs Account Authentication"
       style={{

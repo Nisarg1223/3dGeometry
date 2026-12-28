@@ -1,3 +1,4 @@
+import ResponsiveNav from './ResponsiveNav';
 import { useTemplateScroll, scrollView } from './useTemplateScroll';
 import { destination } from './links';
 import { useRef, useEffect, useState } from 'react';
@@ -108,18 +109,18 @@ export default function ParticlePage({ template, values: v, mini }) {
       <div className="p-track">
         <div className="p-stage">
           <canvas ref={canvas} aria-hidden="true" />
-          <div className="p-top">
+          <header className="p-top">
             <Button className="p-logo" onClick={() => go(0)}>
               <b>{{ petal: '✽', canopy: '✴︎', lunar: '☽', pulse: '≋', dune: '◩' }[kind]}</b> {v.brand}
             </Button>
-            <div className="p-nav">
+            <ResponsiveNav mini={mini} variant="p-nav">
               {nav.slice(0, 3).map((x, i) => (
                 <Button key={i} onClick={() => go(i)}>
                   {x} {i === 2 ? '↗' : ''}
                 </Button>
               ))}
-            </div>
-          </div>
+            </ResponsiveNav>
+          </header>
           <div className="p-hero" inert={detail}>
             <div className="p-heading">
               <small>{v.badge}</small>

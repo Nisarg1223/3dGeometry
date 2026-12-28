@@ -1,3 +1,4 @@
+import ResponsiveNav from './components/ResponsiveNav';
 import { useEffect, useState, useRef } from 'react';
 import './bar.css';
 import ShareButtons from './components/ShareButtons';
@@ -85,7 +86,6 @@ export default function App() {
         <a className="logo" href="#">
           Tilzo Labs
         </a>
-        <a href="#">Explore</a>
         {!template && (
           <input
             type="search"
@@ -95,10 +95,13 @@ export default function App() {
             onChange={(e) => setQuery(e.target.value)}
           />
         )}
-        {!user && <GoogleButton loading={googleBusy} onClick={continueWithGoogle} />}
-        <button type="button" disabled={googleBusy} onClick={user ? signOut : () => setAuthOpen(true)}>
-          {user ? 'Sign out' : 'Sign in'}
-        </button>
+        <ResponsiveNav site>
+          <a href="#">Explore</a>
+          {!user && <GoogleButton loading={googleBusy} onClick={continueWithGoogle} />}
+          <button type="button" disabled={googleBusy} onClick={user ? signOut : () => setAuthOpen(true)}>
+            {user ? 'Sign out' : 'Sign in'}
+          </button>
+        </ResponsiveNav>
         <ShareButtons
           key={(template?.id || 'home') + (user?.id || 'guest')}
           template={template}

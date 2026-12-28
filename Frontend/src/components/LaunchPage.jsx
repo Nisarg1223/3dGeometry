@@ -1,3 +1,4 @@
+import ResponsiveNav from './ResponsiveNav';
 import { useTemplateScroll, scrollView } from './useTemplateScroll';
 import ProductDemo from './ProductDemo';
 import { destination } from './links';
@@ -237,14 +238,14 @@ export default function LaunchPage({ template, values: v }) {
               )}
               {v.brand}
             </button>
-            <nav>
+            <ResponsiveNav>
               {[0, 1, 6].map((i, k) => (
                 <button key={k} onClick={() => go(i)}>
                   {nav[k] || ['Overview', 'Features', 'Contact'][k]}
                   {k === 2 && <Arrow />}
                 </button>
               ))}
-            </nav>
+            </ResponsiveNav>
           </header>
           {step === 1 && !v.modelData && (
             <ProductDemo id={template.id} active={demo} toggle={() => toggle((d) => !d)} />

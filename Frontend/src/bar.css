@@ -1,23 +1,6 @@
 .bar .share {
   margin-left: 0;
 }
-.bar .share + .share {
-  background: #f4f5f6;
-  color: #090a0c;
-  margin-left: -12px;
-}
-@media (max-width: 600px) {
-  .bar {
-    gap: 8px;
-  }
-  .bar .share + .share {
-    margin-left: 0;
-  }
-  .bar button {
-    padding: 6px 9px;
-    font-size: 12px;
-  }
-}
 .bar .share,
 .start-actions a,
 .export-panel .upgrade {
@@ -107,12 +90,6 @@
   font-size: 12px;
 }
 @media (max-width: 520px) {
-  .bar a:nth-child(2) {
-    display: none;
-  }
-  .bar {
-    padding: 0 10px;
-  }
   .export-panel {
     padding: 20px;
   }
@@ -142,27 +119,280 @@
   font-size: 14px;
   font-weight: 500;
 }
-.google-button:hover { background: #eff4ff; }
-.google-button:disabled { cursor: wait; opacity: .75; }
+.google-button:hover {
+  background: #eff4ff;
+}
+.google-button:disabled {
+  cursor: wait;
+  opacity: 0.75;
+}
 .bar .google-button {
   flex: none;
   width: auto;
   min-height: 36px;
 }
-.bar .google-button + button { margin-left: 0; }
-@media (max-width: 760px) {
-  .bar .google-button .google-prefix { display: none; }
+.bar .google-button + button {
+  margin-left: 0;
+}
+
+/* Keep all studio surfaces scrollable without visible tracks. */
+html,
+body,
+#root,
+#root * {
+  scrollbar-width: none;
+}
+::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+html:has(.export-panel[open], [aria-modal='true'], .editor) {
+  overflow: hidden;
+}
+html.lenis {
+  scroll-behavior: auto !important;
+}
+.bar .logo {
+  order: -2;
+}
+.bar .nav-links {
+  display: contents;
+}
+.bar .nav-links a {
+  order: -1;
+}
+.bar input {
+  width: 100%;
+}
+.bar .nav-toggle {
+  margin: 0;
+}
+.bar .share {
+  flex: none;
+}
+.gallery .hero h1 {
+  text-wrap: balance;
+}
+.gallery .card,
+.card > div > a {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.gallery .sorts {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.editor .panel,
+.editor .canvas,
+.panel fieldset,
+.panel .field,
+.panel .field > * {
+  min-width: 0;
+}
+.panel .field > :is(input, select, textarea) {
+  max-width: 100%;
+}
+.panel .tabs {
+  overflow-x: auto;
+}
+.panel .tabs button {
+  white-space: nowrap;
+}
+.panel .panel-body {
+  overscroll-behavior: contain;
+}
+.export-panel {
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+}
+.export-panel .formats {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (max-width: 800px) {
+  .bar {
+    padding: 0 12px;
+    gap: 10px;
+    z-index: 20;
+  }
+  .bar .logo {
+    flex: none;
+    letter-spacing: -0.04em;
+  }
+  .bar input {
+    flex: 1;
+    min-width: 0;
+    padding: 9px 12px;
+    font-size: 16px;
+  }
+  .bar button.nav-toggle {
+    display: inline-flex;
+    order: 1;
+    background: #181b20;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+  }
+  .bar .share {
+    min-height: 38px;
+    margin-left: auto;
+    padding: 8px 14px;
+  }
+  .bar .nav-links {
+    display: none;
+  }
+  .bar .nav-toggle[aria-expanded='true'] + .nav-links {
+    display: grid;
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 10px;
+    width: min(310px, calc(100vw - 20px));
+    padding: 10px;
+    gap: 6px;
+    background: #15181d;
+    border: 1px solid #343942;
+    border-radius: 16px;
+    box-shadow: 0 16px 44px #0008;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  .bar .nav-links :is(a, button) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 44px;
+    border-radius: 10px;
+    margin: 0;
+    font-size: 15px;
+  }
+  .bar .nav-links a:hover {
+    background: #242931;
+  }
+  .editor {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .panel-head {
+    padding: 8px 12px;
+  }
+  .panel-head h2 {
+    font-size: 15px;
+  }
+  .panel .tabs {
+    padding: 0 10px 8px;
+  }
+  .panel button {
+    min-height: 36px;
+    padding-inline: 8px;
+  }
+  .panel-body {
+    padding: 12px;
+  }
+  .panel .field :is(input, select, textarea),
+  [aria-modal='true'] input {
+    font-size: 16px !important;
+  }
+  .gallery {
+    padding-inline: 16px;
+  }
+  .gallery .hero {
+    padding: 44px 0 26px;
+    gap: 14px;
+  }
+  .gallery .hero h1 {
+    font-size: clamp(32px, 8.6vw, 54px);
+  }
+  .gallery .chips button,
+  .gallery .sorts button,
+  .card button {
+    min-height: 40px;
+  }
+  .gallery .chips {
+    scroll-snap-type: x proximity;
+  }
+  .gallery .chips button {
+    scroll-snap-align: start;
+  }
 }
 @media (max-width: 540px) {
   .bar:has(input) {
     height: auto;
     flex-wrap: wrap;
-    padding: 8px 10px;
+    padding-block: 8px;
     gap: 8px;
   }
-  .bar:has(input) input {
-    order: 1;
+  .bar input {
+    order: 2;
     flex: 1 0 100%;
   }
-  .bar .google-button { gap: 5px; }
+  .gallery .chips {
+    scroll-margin-top: 110px;
+  }
+  .gallery .start-actions {
+    width: min(100%, 330px);
+  }
+  .gallery .start-actions > * {
+    width: 100%;
+  }
+  .gallery .hero p {
+    font-size: 15px;
+  }
+  .sorts button {
+    padding-inline: 11px;
+  }
+  .panel .tabs button,
+  .panel-foot button {
+    font-size: 12px;
+    padding-inline: 6px;
+  }
+  .export-panel .formats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 380px) {
+  .bar {
+    gap: 6px;
+  }
+  .gallery {
+    padding-inline: 12px;
+  }
+  .gallery .card button {
+    padding-inline: 10px;
+  }
+  .panel .tabs button {
+    padding-inline: 4px;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .editor:not(.expanded) {
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr) min(46%, 340px);
+  }
+  .editor .panel {
+    border-left: 1px solid var(--line);
+    border-top: none;
+  }
+  .editor .panel-head {
+    padding: 5px 8px;
+  }
+  .editor .view-tools .phone-switch {
+    display: none;
+  }
+  .editor .tabs {
+    padding: 0 5px 5px;
+  }
+  .editor .tabs button {
+    padding-inline: 4px;
+  }
+  .editor .panel-foot {
+    padding: 5px;
+    flex-wrap: wrap;
+  }
+  .bar:has(input) {
+    flex-wrap: nowrap;
+    height: 56px;
+  }
+  .bar input {
+    order: 0;
+    flex: 1;
+  }
 }
