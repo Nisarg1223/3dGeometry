@@ -396,3 +396,104 @@ html.lenis {
     flex: 1;
   }
 }
+
+.bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: none;
+}
+.bar-actions.signed-in {
+  margin-left: auto;
+}
+.bar-actions .share {
+  margin: 0;
+}
+.bar-actions .export-trigger svg {
+  display: none;
+}
+.bar-actions .export-trigger + .pricing-trigger {
+  color: inherit;
+  background: #181b20;
+  border: 1px solid var(--line);
+}
+.account {
+  position: relative;
+}
+.account .avatar {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  width: 38px;
+  height: 38px;
+  border: 1px solid #c9ffe4;
+  background: #a9f6cf;
+  color: #072b20;
+  font-size: 16px;
+  font-weight: 700;
+}
+.account .avatar:is(:hover, [aria-expanded='true']) {
+  box-shadow: 0 0 0 3px #a9f6cf30;
+}
+.account-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 10px);
+  width: min(270px, calc(100vw - 80px));
+  padding: 6px;
+  border: 1px solid #343942;
+  border-radius: 14px;
+  background: #15181d;
+  box-shadow: 0 16px 44px #0008;
+}
+.account-panel p {
+  padding: 10px;
+  color: #b9c1cd;
+  font-size: 13px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.account-panel button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 10px;
+  min-height: 42px;
+  padding: 10px;
+  border-radius: 9px;
+  background: transparent;
+  border: 0;
+}
+.account-panel button:hover {
+  background: #262a30;
+}
+@media (max-width: 800px) {
+  .bar-actions {
+    margin-left: auto;
+    gap: 8px;
+  }
+}
+@media (max-width: 480px) {
+  .signed-in .export-trigger span {
+    display: none;
+  }
+  .signed-in .export-trigger svg {
+    display: block;
+  }
+  .signed-in .export-trigger {
+    padding: 10px;
+  }
+  .signed-in .pricing-trigger {
+    padding-inline: 9px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 360px) {
+  .bar:has(.signed-in) {
+    padding-inline: 7px;
+    gap: 5px;
+  }
+  .bar-actions.signed-in {
+    gap: 5px;
+  }
+}

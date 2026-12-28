@@ -1,3 +1,4 @@
+import AccountMenu from './components/AccountMenu';
 import ResponsiveNav from './components/ResponsiveNav';
 import { useEffect, useState, useRef } from 'react';
 import './bar.css';
@@ -97,18 +98,25 @@ export default function App() {
         )}
         <ResponsiveNav site>
           <a href="#">Explore</a>
-          {!user && <GoogleButton loading={googleBusy} onClick={continueWithGoogle} />}
-          <button type="button" disabled={googleBusy} onClick={user ? signOut : () => setAuthOpen(true)}>
-            {user ? 'Sign out' : 'Sign in'}
-          </button>
+          {!user && (
+            <>
+              <GoogleButton loading={googleBusy} onClick={continueWithGoogle} />
+              <button type="button" disabled={googleBusy} onClick={() => setAuthOpen(true)}>
+                Sign in
+              </button>
+            </>
+          )}
         </ResponsiveNav>
-        <ShareButtons
-          key={(template?.id || 'home') + (user?.id || 'guest')}
-          template={template}
-          user={user}
-          login={() => setAuthOpen(true)}
-          studio={studio}
-        />
+        <div className={user ? 'bar-actions signed-in' : 'bar-actions'}>
+          <ShareButtons
+            key={(template?.id || 'home') + (user?.id || 'guest')}
+            template={template}
+            user={user}
+            login={() => setAuthOpen(true)}
+            studio={studio}
+          />
+          {user && <AccountMenu email={user.email} onSignOut={signOut} />}
+        </div>
       </header>
       {template ? (
         <Editor studio={studio} key={template.id} template={template} />
