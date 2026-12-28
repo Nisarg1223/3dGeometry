@@ -1,4 +1,6 @@
 const { randomBytes } = require('node:crypto');
+const { Passport } = require('passport');
+const { Strategy: GoogleStrategy } = require('passport-google-oauth20');
 const { Router } = require('express');
 const { OAuth2Client } = require('google-auth-library');
 const { JWT_SECRET } = require('../middleware/authMiddleware');
@@ -6,7 +8,9 @@ const { signToken } = require('../controller/authController');
 const db = require('../bd_config/db');
 const User = require('../model/User');
 
+const passport = new Passport();
 const router = Router();
+router.use(passport.initialize());
 router.use(require('cookie-parser')(JWT_SECRET));
 const cookie = 'geomotion_google';
 const path = '/auth/google/callback';
@@ -31,61 +35,56 @@ function finish(res, result) {
     </script>`);
 }
 
-router.use((req, res, next) => {
-  res.set({ 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
-  const { CLIENT_ID, CLIENT_SECRET, GOOGLE_CALLBACK_URL } = process.env;
-  if (!CLIENT_ID || !CLIENT_SECRET || !GOOGLE_CALLBACK_URL)
-    return finish(res, { error: 'Google sign-in is not configured.' });
-  if (!db.isDBConnected())
-    return finish(res, { error: 'The account database is unavailable. Try again later.' });
-  res.locals.client = new OAuth2Client(CLIENT_ID, CLIENT_SECRET, GOOGLE_CALLBACK_URL);
-  next();
-});
+// Passport generates the PKCE verifier. Keep it in the signed callback cookie
+// so no server-side Passport session is needed.
+const stateStore = {
+  store(req, codeVerifier, _state, _meta, done) {
+    const state = random();
+    req.res.cookie(
+      cookie,
+      { state, codeVerifier, nonce: req.googleNonce, expires: Date.now() + 600000 },
+      {
+        path,
+        httpOnly: true,
+        sameSite: 'lax',
+        signed: true,
+        maxAge: 600000,
+        secure: process.env.NODE_ENV === 'production' || process.env.GOOGLE_CALLBACK_URL.startsWith('https:'),
+      },
+    );
+    done(null, state);
+  },
+  verify(req, state, done) {
+    const flow = req.signedCookies[cookie];
+    if (!flow || !flow.state || flow.state !== state || !(flow.expires > Date.now()))
+      return done(null, false);
+    done(null, flow.codeVerifier);
+  },
+};
 
-router.get('/', async (req, res) => {
-  const { client } = res.locals;
-  const state = random();
-  const nonce = random();
-  const { codeVerifier, codeChallenge } = await client.generateCodeVerifierAsync();
-  res.cookie(
-    cookie,
-    { state, nonce, codeVerifier, expires: Date.now() + 600000 },
-    {
-      path,
-      httpOnly: true,
-      sameSite: 'lax',
-      maxAge: 600000,
-      signed: true,
-      secure: process.env.NODE_ENV === 'production' || process.env.GOOGLE_CALLBACK_URL.startsWith('https:'),
-    },
-  );
-  res.redirect(
-    client.generateAuthUrl({
-      scope: ['openid', 'email', 'profile'],
-      prompt: 'select_account',
-      state,
-      nonce,
-      code_challenge: codeChallenge,
-      code_challenge_method: 'S256',
-    }),
-  );
-});
+class GoogleSignIn extends GoogleStrategy {
+  authorizationParams(options) {
+    return { ...super.authorizationParams(options), nonce: options.nonce };
+  }
+}
 
-router.get('/callback', async (req, res) => {
-  const flow = req.signedCookies[cookie];
-  res.clearCookie(cookie, { path });
-  if (!flow || flow.expires <= Date.now() || !flow.state || flow.state !== req.query.state)
-    return finish(res, { error: 'Sign-in expired. Please try again.' });
-  if (req.query.error || typeof req.query.code !== 'string')
-    return finish(res, { error: 'Google sign-in was canceled.' });
-
+// Passport supplies both token slots. Only the signed ID token is used.
+const verifier = new OAuth2Client();
+async function verifyGoogle(req, _access, _unused, params, _profile, done) {
   try {
-    const { client } = res.locals;
-    const { tokens } = await client.getToken({ code: req.query.code, codeVerifier: flow.codeVerifier });
-    const ticket = await client.verifyIdToken({ idToken: tokens.id_token, audience: process.env.CLIENT_ID });
+    const ticket = await verifier.verifyIdToken({
+      idToken: params.id_token,
+      audience: process.env.CLIENT_ID,
+    });
     const profile = ticket.getPayload();
-    if (profile.nonce !== flow.nonce || !profile.sub || !profile.email || profile.email_verified !== true)
-      return finish(res, { error: 'Google could not verify this account.' });
+    if (
+      !profile.nonce ||
+      profile.nonce !== req.signedCookies[cookie].nonce ||
+      !profile.sub ||
+      !profile.email ||
+      profile.email_verified !== true
+    )
+      return done(null, false);
 
     // A matching email alone never authorizes access to an existing password account.
     await User.init();
@@ -101,15 +100,69 @@ router.get('/callback', async (req, res) => {
       },
       { upsert: true, returnDocument: 'after', runValidators: true, setDefaultsOnInsert: true },
     );
-    return finish(res, { token: signToken(user._id) });
-  } catch (err) {
-    return finish(res, {
-      error:
-        err.code === 11000
-          ? 'This email already has an account. Use your original sign-in method.'
-          : 'Google sign-in failed. Please try again.',
-    });
+    done(null, user);
+  } catch (error) {
+    done(error);
   }
+}
+
+let configured = false;
+router.use((req, res, next) => {
+  res.set({ 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
+  const { CLIENT_ID, CLIENT_SECRET, GOOGLE_CALLBACK_URL } = process.env;
+  if (!CLIENT_ID || !CLIENT_SECRET || !GOOGLE_CALLBACK_URL)
+    return finish(res, { error: 'Google sign-in is not configured.' });
+  if (!db.isDBConnected())
+    return finish(res, { error: 'The account database is unavailable. Try again later.' });
+  if (!configured) {
+    passport.use(
+      new GoogleSignIn(
+        {
+          clientID: CLIENT_ID,
+          clientSecret: CLIENT_SECRET,
+          callbackURL: GOOGLE_CALLBACK_URL,
+          passReqToCallback: true,
+          skipUserProfile: true,
+          pkce: 'S256',
+          store: stateStore,
+        },
+        verifyGoogle,
+      ),
+    );
+    configured = true;
+  }
+  next();
+});
+
+router.get('/', (req, res, next) => {
+  if (req.query.code || req.query.error) return finish(res, { error: 'Invalid sign-in request.' });
+  req.googleNonce = random();
+  return passport.authenticate('google', {
+    session: false,
+    scope: ['openid', 'email', 'profile'],
+    accessType: 'online',
+    prompt: 'select_account',
+    nonce: req.googleNonce,
+  })(req, res, next);
+});
+
+router.get('/callback', (req, res, next) => {
+  res.clearCookie(cookie, { path });
+  if (req.query.error || typeof req.query.code !== 'string' || !req.query.code)
+    return finish(res, { error: 'Google sign-in was canceled.' });
+
+  return passport.authenticate('google', { session: false }, (err, user, _info, status) => {
+    if (status === 403) return finish(res, { error: 'Sign-in expired. Please try again.' });
+    if (err)
+      return finish(res, {
+        error:
+          err.code === 11000
+            ? 'This email already has an account. Use your original sign-in method.'
+            : 'Google sign-in failed. Please try again.',
+      });
+    if (!user) return finish(res, { error: 'Google could not verify this account.' });
+    return finish(res, { token: signToken(user._id) });
+  })(req, res, next);
 });
 
 module.exports = router;
