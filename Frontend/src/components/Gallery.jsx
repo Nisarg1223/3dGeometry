@@ -1,3 +1,4 @@
+import useSiteScroll from './useSiteScroll';
 import { samples } from '../templates/samples';
 import { useState } from 'react';
 import Collection from './Collection';
@@ -85,6 +86,7 @@ function Card({ template: t }) {
 }
 
 export default function Gallery({ query, clearSearch }) {
+  const scroll = useSiteScroll();
   const [sort, setSort] = useState('Featured');
   const [category, setCategory] = useState('All');
   const q = query.trim().toLowerCase();
@@ -112,7 +114,9 @@ export default function Gallery({ query, clearSearch }) {
             onClick={() => {
               clearSearch();
               setCategory('Product launch');
-              document.querySelector('.chips').scrollIntoView({ block: 'start' });
+              const chips = document.querySelector('.chips');
+              if (scroll.current) scroll.current.scrollTo(chips, { offset: -document.querySelector('.bar').offsetHeight - 12 });
+              else chips.scrollIntoView({ block: 'start' });
             }}
           >
             Browse 3D launches

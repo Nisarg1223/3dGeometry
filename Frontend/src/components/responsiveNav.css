@@ -1,0 +1,118 @@
+header button.nav-toggle {
+  display: none;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  color: inherit;
+  background: transparent;
+  border: none;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  pointer-events: auto;
+}
+.tpl-head .nav-links {
+  pointer-events: auto;
+}
+@container (max-width: 680px) {
+  [data-template-scroll] header:has(.nav-toggle) {
+    z-index: 8;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .edition header:has(.nav-toggle) {
+    position: relative;
+  }
+  .tpl .tpl-head:has(.nav-toggle) {
+    padding: 6px 12px;
+    width: auto;
+    margin-inline: 6px;
+  }
+  .tpl .tpl-head:has(.nav-toggle) strong {
+    position: static;
+    transform: none;
+    font-size: 16px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .tpl-head .tpl-actions {
+    font-size: 12px;
+    white-space: normal;
+    pointer-events: auto;
+  }
+  [data-template-scroll] header button.nav-toggle {
+    display: inline-flex;
+    order: 2;
+    margin-left: auto;
+  }
+  [data-template-scroll] header nav.nav-links {
+    display: none;
+  }
+  [data-template-scroll] header .nav-toggle[aria-expanded='true'] + nav.nav-links {
+    display: grid;
+    position: absolute;
+    top: 100%;
+    right: 0;
+    width: min(240px, 88cqw);
+    padding: 6px;
+    gap: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    background: var(--paper, #14171b);
+    color: var(--ink, #fff);
+    border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+    border-radius: 12px;
+    box-shadow: 0 12px 30px #0003;
+    pointer-events: auto;
+    justify-content: stretch;
+    font-size: 15px;
+    letter-spacing: normal;
+  }
+  .collection header .nav-toggle + nav.nav-links {
+    right: 4cqw;
+  }
+  [data-template-scroll] header nav.nav-links > :is(button, a, span):nth-child(n) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: inherit;
+    padding: 10px 14px;
+    min-height: 42px;
+    border: none;
+    border-radius: 7px;
+    background: none;
+    font: inherit;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+  [data-template-scroll] header nav.nav-links > :is(button, a):is(:hover, :focus-visible) {
+    background: color-mix(in srgb, currentColor 10%, transparent);
+  }
+}
+
+/* Compact chapter controls remain available at the bottom of the showcase. */
+header nav.nav-links.chapter-links {
+  display: none;
+}
+@container (max-width: 680px) {
+  [data-template-scroll] header .nav-toggle[aria-expanded='true'] + nav.nav-links {
+    left: auto;
+    bottom: auto;
+    transform: none;
+    writing-mode: horizontal-tb;
+    height: auto;
+  }
+  .p-page .p-top {
+    position: relative;
+    --ink: var(--type);
+  }
+  .iris-frame header {
+    --ink: var(--type);
+    --paper: var(--base);
+  }
+  .iris-frame header small,
+  .product-screen header small {
+    display: none;
+  }
+}

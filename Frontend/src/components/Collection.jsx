@@ -1,3 +1,4 @@
+import ResponsiveNav from './ResponsiveNav';
 import { useTemplateScroll, scrollView } from './useTemplateScroll';
 import { destination } from './links';
 import { useRef, useState } from 'react';
@@ -159,7 +160,7 @@ export default function Collection({ template, values: v, mini = false }) {
           <strong>
             {symbols[category]} {v.brand}
           </strong>
-          <nav>
+          <ResponsiveNav mini={mini}>
             {nav.map((name, i) =>
               mini ? (
                 <b key={i}>{name}</b>
@@ -169,7 +170,7 @@ export default function Collection({ template, values: v, mini = false }) {
                 </button>
               ),
             )}
-          </nav>
+          </ResponsiveNav>
         </header>
         <div className="scene">
           <div className="pictures">

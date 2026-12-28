@@ -1,3 +1,4 @@
+import ResponsiveNav from './ResponsiveNav';
 import { useTemplateScroll, scrollView } from './useTemplateScroll';
 import { destination } from './links';
 import { useEffect, useRef, useState } from 'react';
@@ -210,6 +211,13 @@ function ModelStory({ template, values: v }) {
         <header>
           <strong>{v.brand}</strong>
           <small>{v.badge}</small>
+          <ResponsiveNav variant="chapter-links">
+            {chapters.map((name, i) => (
+              <button type="button" key={i} onClick={() => go(i)}>
+                {name}
+              </button>
+            ))}
+          </ResponsiveNav>
         </header>
         <nav aria-label="Showcase chapters">
           {chapters.map((chapter, i) => (

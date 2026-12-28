@@ -1,3 +1,4 @@
+import ResponsiveNav from './ResponsiveNav';
 import { useTemplateScroll, scrollView } from './useTemplateScroll';
 import { destination } from './links';
 import { useEffect, useRef, useState } from 'react';
@@ -142,6 +143,13 @@ export default function LensStory({ template, values: v }) {
             {v.brand}
           </strong>
           <small>{v.badge}</small>
+          <ResponsiveNav variant="chapter-links">
+            {template.chapters.map((name, i) => (
+              <button type="button" key={i} onClick={() => go(navigation[i])}>
+                {name}
+              </button>
+            ))}
+          </ResponsiveNav>
         </header>
         <div className="iris-field">
           <div className="lens-portrait">

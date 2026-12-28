@@ -1,3 +1,4 @@
+import ResponsiveNav from './ResponsiveNav';
 import { useTemplateScroll, scrollView } from './useTemplateScroll';
 import { destination } from './links';
 import ParticlePage from './ParticlePage';
@@ -40,7 +41,7 @@ function OriginalEdition({ template, values: v, mini = false }) {
             <i />
             {v.brand}
           </strong>
-          <nav>
+          <ResponsiveNav mini={mini}>
             {nav.map((n, i) =>
               mini ? (
                 <b key={i}>{n}</b>
@@ -50,7 +51,7 @@ function OriginalEdition({ template, values: v, mini = false }) {
                 </button>
               ),
             )}
-          </nav>
+          </ResponsiveNav>
         </header>
         <div className="lead">
           <div className="words">

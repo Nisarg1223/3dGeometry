@@ -40,7 +40,7 @@ export default function ShareButtons({ template, user, login, studio }) {
       >
         {template ? 'Export' : pro ? 'Manage Pro' : 'Pricing'}
       </button>
-      <dialog className="export-panel" ref={dialog} aria-label="Plans and downloads">
+      <dialog data-lenis-prevent className="export-panel" ref={dialog} aria-label="Plans and downloads">
         <button className="close" onClick={() => dialog.current.close()} aria-label="Close">
           ×
         </button>

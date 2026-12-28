@@ -1,3 +1,4 @@
+import ResponsiveNav from './ResponsiveNav';
 import { useTemplateScroll } from './useTemplateScroll';
 import { destination } from './links';
 import { useRef } from 'react';
@@ -76,7 +77,7 @@ export default function Scene({ template, values, onChange, onDragEnd, replay })
         {template.layout === 'media' && values.note && <div className="note">{values.note}</div>}
         <header className="tpl-head">
           <strong>{values.brand}</strong>
-          <nav>
+          <ResponsiveNav>
             {values.nav.split(',').map((n, i) =>
               destination((values.navUrls || '').split(',')[i]) ? (
                 <a key={i} href={destination((values.navUrls || '').split(',')[i])}>
@@ -86,7 +87,7 @@ export default function Scene({ template, values, onChange, onDragEnd, replay })
                 <span key={i}>{n.trim()}</span>
               ),
             )}
-          </nav>
+          </ResponsiveNav>
           {template.layout === 'media' && (
             <div className="tpl-actions">
               <a href={destination(values.ctaUrl) || 'mailto:'}>{values.button}</a>
