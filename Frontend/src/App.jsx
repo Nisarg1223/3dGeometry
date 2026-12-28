@@ -83,7 +83,7 @@ export default function App() {
     <>
       <header className="bar">
         <a className="logo" href="#">
-          GeoMotion
+          Tilzo Labs
         </a>
         <a href="#">Explore</a>
         {!template && (

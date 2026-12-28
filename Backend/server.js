@@ -11,7 +11,7 @@ const PORT = process.env.PORT || 3000;
 async function start() {
   await connectDB();
   app.listen(PORT, () => {
-    console.log(`GeoMotion 3D Backend listening on http://localhost:${PORT}`);
+    console.log(`Tilzo Labs 3D Backend listening on http://localhost:${PORT}`);
   });
 }
 

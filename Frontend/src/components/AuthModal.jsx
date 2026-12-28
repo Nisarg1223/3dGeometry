@@ -34,7 +34,7 @@ export default function AuthModal({ onClose, onSuccess, onGoogle, googleBusy, er
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="GeoMotion Account Authentication"
+      aria-label="Tilzo Labs Account Authentication"
       style={{
         position: 'fixed',
         inset: 0,
@@ -68,7 +68,7 @@ export default function AuthModal({ onClose, onSuccess, onGoogle, googleBusy, er
           }}
         >
           <h2 style={{ fontSize: '18px', fontWeight: 700, color: '#F4F5F6' }}>
-            {mode === 'login' ? 'Sign in to GeoMotion' : 'Create GeoMotion Account'}
+            {mode === 'login' ? 'Sign in to Tilzo Labs' : 'Create a Tilzo Labs account'}
           </h2>
           <button
             onClick={onClose}
@@ -168,7 +168,7 @@ export default function AuthModal({ onClose, onSuccess, onGoogle, googleBusy, er
         <div style={{ marginTop: '14px', textAlign: 'center', fontSize: '12px', color: '#9299A5' }}>
           {mode === 'login' ? (
             <>
-              New to GeoMotion?{' '}
+              New to Tilzo Labs?{' '}
               <button
                 disabled={loading}
                 onClick={() => {

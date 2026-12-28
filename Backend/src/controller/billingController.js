@@ -5,13 +5,13 @@ const { getEffectiveTier } = require('../middleware/authMiddleware');
 const PLANS = {
   free: {
     id: 'free',
-    name: 'GeoMotion Free',
+    name: 'Tilzo Labs Free',
     priceMonthly: 0,
     limits: { maxPresets: 5, allowedExports: ['Prompt', 'JSON', 'Sample HTML'] },
   },
   pro: {
     id: 'pro',
-    name: 'GeoMotion Pro',
+    name: 'Tilzo Labs Pro',
     priceMonthly: 19,
     limits: { maxPresets: 200, allowedExports: ['Prompt', 'JSON', 'HTML', 'React', 'Next.js'] },
   },

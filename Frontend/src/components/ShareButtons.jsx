@@ -44,7 +44,7 @@ export default function ShareButtons({ template, user, login, studio }) {
         <button className="close" onClick={() => dialog.current.close()} aria-label="Close">
           ×
         </button>
-        <small>GEOMOTION / {pro ? 'PRO' : 'FREE'}</small>
+        <small>TILZO LABS / {pro ? 'PRO' : 'FREE'}</small>
         <h2>{template ? 'Take your design with you' : 'Plans for creators'}</h2>
         {template && (
           <>

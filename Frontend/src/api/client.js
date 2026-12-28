@@ -97,7 +97,7 @@ export function loginGoogle() {
   url.pathname = url.pathname.replace(/\/api\/?$/, '') + '/auth/google';
   return new Promise((resolve, reject) => {
     const popup = window.open(url.href, '_blank', 'popup,width=520,height=680');
-    if (!popup) return reject(new Error('Allow pop-ups for GeoMotion and try again.'));
+    if (!popup) return reject(new Error('Allow pop-ups for Tilzo Labs and try again.'));
 
     function cleanUp() {
       clearInterval(timer);

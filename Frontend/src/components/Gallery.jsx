@@ -142,7 +142,7 @@ export default function Gallery({ query, clearSearch }) {
       ) : (
         <p className="empty">No templates match. Try another word or choose All.</p>
       )}
-      <footer>GeoMotion · {TEMPLATES.length} editable templates</footer>
+      <footer>Tilzo Labs · {TEMPLATES.length} editable templates</footer>
     </main>
   );
 }
