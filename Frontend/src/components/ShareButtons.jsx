@@ -1,3 +1,4 @@
+import { Download } from 'lucide-react';
 import { useState, useRef } from 'react';
 import { promptFor } from '../templates/share';
 import { download } from '../templates/download';
@@ -5,6 +6,7 @@ import { samples } from '../templates/samples';
 import { createCheckoutSession, openPortal, fetchPresets, savePreset, deletePreset } from '../api/client';
 
 export default function ShareButtons({ template, user, login, studio }) {
+  const [pricing, setPricing] = useState(!template);
   const dialog = useRef(null);
   const [message, say] = useState('');
   const [busy, setBusy] = useState(false);
@@ -31,22 +33,40 @@ export default function ShareButtons({ template, user, login, studio }) {
   }
   return (
     <>
-      <button
-        className="share"
-        onClick={() => {
-          dialog.current.showModal();
-          perform(refresh);
-        }}
-      >
-        {template ? 'Export' : pro ? 'Manage Pro' : 'Pricing'}
-      </button>
+      {template && (
+        <button
+          className="share export-trigger"
+          aria-label="Export"
+          title="Export"
+          onClick={() => {
+            setPricing(false);
+            dialog.current.showModal();
+            perform(refresh);
+          }}
+        >
+          <Download size={17} aria-hidden="true" />
+          <span>Export</span>
+        </button>
+      )}
+      {(!template || user) && (
+        <button
+          className="share pricing-trigger"
+          onClick={() => {
+            say('');
+            setPricing(true);
+            dialog.current.showModal();
+          }}
+        >
+          Pricing
+        </button>
+      )}
       <dialog data-lenis-prevent className="export-panel" ref={dialog} aria-label="Plans and downloads">
         <button className="close" onClick={() => dialog.current.close()} aria-label="Close">
           ×
         </button>
         <small>TILZO LABS / {pro ? 'PRO' : 'FREE'}</small>
-        <h2>{template ? 'Take your design with you' : 'Plans for creators'}</h2>
-        {template && (
+        <h2>{pricing ? 'Plans for creators' : 'Take your design with you'}</h2>
+        {!pricing && template && (
           <>
             <p>Files include your current edits. Uploaded models and images stay on this device.</p>
             <div className="formats">
