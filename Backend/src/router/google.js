@@ -21,8 +21,8 @@ function finish(res, result) {
     "default-src 'none'; frame-ancestors 'none'; script-src 'nonce-" + nonce + "'",
   );
   const message = JSON.stringify({ type: 'geomotion-google', ...result }).replaceAll('<', '\\u003c');
-  res.send(`<!doctype html><title>GeoMotion</title>
-    <p>Return to GeoMotion. If sign-in did not finish, close this tab and try again.</p>
+  res.send(`<!doctype html><title>Tilzo Labs</title>
+    <p>Return to Tilzo Labs. If sign-in did not finish, close this tab and try again.</p>
     <script nonce="${nonce}">
       if (window.opener) {
         window.opener.postMessage(${message}, ${JSON.stringify(origin)});

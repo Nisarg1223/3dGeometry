@@ -1,4 +1,4 @@
-# GeoMotion product studio
+# Tilzo Labs product studio
 
 The React editor, private export builder and Express API ship together. Use Node 22.12 or newer.
 

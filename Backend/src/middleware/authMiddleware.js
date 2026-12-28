@@ -67,7 +67,7 @@ async function optionalAuth(req, res, next) {
 function requireProEntitlement(req, res, next) {
   if (req.effectiveTier !== 'pro') {
     return res.status(403).json({
-      error: 'GeoKit Pro subscription required for this feature.',
+      error: 'Tilzo Labs Pro subscription required for this feature.',
       code: 'PRO_REQUIRED',
     });
   }
