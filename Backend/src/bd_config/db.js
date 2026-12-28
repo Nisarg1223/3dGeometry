@@ -6,13 +6,13 @@ async function connectDB() {
   const uri = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/geometrics_3d';
   try {
     await mongoose.connect(uri, {
-      serverSelectionTimeoutMS: 2500,
+      serverSelectionTimeoutMS: process.env.MONGO_URI ? 10000 : 2500,
     });
     dbConnected = true;
     console.log('MongoDB connected');
-  } catch (err) {
+  } catch {
     dbConnected = false;
-    console.warn('MongoDB not available, running with in-memory catalog fallback:', err.message);
+    console.warn('MongoDB not available, running with in-memory catalog fallback.');
   }
   return dbConnected;
 }
