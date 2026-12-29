@@ -1,0 +1,11 @@
+{
+  "name": "3dgeometry",
+  "compatibility_date": "2026-01-01",
+  "build": {
+    "command": "npm ci --prefix Frontend --include=dev && npm run build --prefix Frontend",
+    "watch_dir": ["Frontend/src", "Frontend/public", "Frontend/index.html"]
+  },
+  "assets": {
+    "directory": "./Frontend/dist"
+  }
+}
