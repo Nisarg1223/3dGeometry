@@ -34,7 +34,7 @@ export function loginUser(payload) {
 }
 
 export function fetchMe() {
-  return apiRequest('/auth/me');
+  return apiRequest('/auth/me', { cache: 'no-store', signal: AbortSignal.timeout(15000) });
 }
 
 // Projects & Presets

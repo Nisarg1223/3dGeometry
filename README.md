@@ -27,6 +27,10 @@ npm run dev
 
 Open http://localhost:5173/#can and choose Artwork. Development uses http://localhost:3000/api by default. Without MongoDB, local test accounts and saved versions disappear on restart and billing is disabled. Production requires MongoDB and JWT_SECRET.
 
+## Login sessions
+
+Email and Google sessions expire seven days after sign-in. Reloading the site does not extend the deadline. Set the same stable `JWT_SECRET` on every server and across deployments. Changing this value invalidates issued sessions. Local development without a configured secret creates a private, Git-ignored `Backend/.env.session-key` file. Keep it out of deployments. MongoDB is required for accounts to survive restarts. In-memory demo users disappear on restart.
+
 ## Continue with Google
 
 1. Put private settings in `Backend/.env` (see `Backend/.env.example`). The API also reads a repository-root `.env`. Existing process variables take precedence. Set `MONGO_URI` with a database name and write permissions, and set a stable random `JWT_SECRET`.

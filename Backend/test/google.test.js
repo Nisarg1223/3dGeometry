@@ -128,6 +128,8 @@ test('Passport Google sign-in uses online access, browser state, PKCE, nonce and
   assert.deepEqual(responses.map((r) => r.status).sort(), [200, 401]);
   const { token } = await responses.find((r) => r.ok).json();
   assert.ok(token);
+  const { iat, exp } = require('jsonwebtoken').decode(token);
+  assert.equal(exp - iat, 7 * 24 * 60 * 60);
   if (real) {
     const me = async () =>
       (await (await fetch(base + '/api/auth/me', { headers: { Authorization: 'Bearer ' + token } })).json())
