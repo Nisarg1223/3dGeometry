@@ -2,8 +2,7 @@ const jwt = require('jsonwebtoken');
 const { isDBConnected } = require('../bd_config/db');
 const User = require('../model/User');
 
-if (process.env.NODE_ENV === 'production' && !process.env.JWT_SECRET) throw new Error('Set JWT_SECRET');
-const JWT_SECRET = process.env.JWT_SECRET || require('node:crypto').randomBytes(48).toString('hex');
+const JWT_SECRET = require('../sessionSecret')();
 
 // Shared in-memory user store for when local MongoDB is offline
 const memoryUsers = new Map();
@@ -20,13 +19,16 @@ function getEffectiveTier(user) {
 
 async function resolveUserFromToken(token) {
   const payload = jwt.verify(token, JWT_SECRET);
+  const sessionExpiresAt = payload.exp * 1000;
   if (isDBConnected()) {
     const user = await User.findById(payload.sub).lean();
     if (!user) return null;
-    return { ...user, id: String(user._id) };
+    return { ...user, id: String(user._id), sessionExpiresAt };
   }
+  // A persisted account must not be mistaken for a missing local test account.
+  if (!String(payload.sub).startsWith('u-')) throw new Error('Database unavailable');
   const mem = memoryUsers.get(payload.sub);
-  return mem ? { ...mem } : null;
+  return mem ? { ...mem, sessionExpiresAt } : null;
 }
 
 async function requireAuth(req, res, next) {
@@ -41,7 +43,9 @@ async function requireAuth(req, res, next) {
     req.user = user;
     req.effectiveTier = getEffectiveTier(user);
     return next();
-  } catch {
+  } catch (err) {
+    if (!(err instanceof jwt.JsonWebTokenError))
+      return res.status(503).json({ error: 'Session lookup temporarily unavailable' });
     return res.status(401).json({ error: 'Invalid authentication token' });
   }
 }

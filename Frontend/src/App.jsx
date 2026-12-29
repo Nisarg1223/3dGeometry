@@ -22,6 +22,7 @@ export default function App({ googleError = '' }) {
   const studio = useRef(null);
   const [template, setTemplate] = useState(fromHash);
   const [user, setUser] = useState(null);
+  const [token, setToken] = useState(() => localStorage.getItem('geokit_token'));
   const [authOpen, setAuthOpen] = useState(Boolean(googleError));
   const [authError, setAuthError] = useState(googleError);
   const [googleBusy, setGoogleBusy] = useState(false);
@@ -33,32 +34,68 @@ export default function App({ googleError = '' }) {
       window.scrollTo(0, 0);
     };
     window.addEventListener('hashchange', onHash);
-    if (localStorage.getItem('geokit_token')) {
-      let canceled = false,
-        timer,
-        attempts = 0;
-      const refresh = () =>
-        fetchMe()
-          .then(({ user }) => {
-            if (canceled || !localStorage.getItem('geokit_token')) return;
-            setUser(user);
-            if (
-              location.search.includes('billing=success') &&
-              user.subscription.tier !== 'pro' &&
-              ++attempts < 10
-            )
-              timer = setTimeout(refresh, 1800);
-          })
-          .catch(() => {});
-      refresh();
-      return () => {
-        canceled = true;
-        clearTimeout(timer);
-        window.removeEventListener('hashchange', onHash);
-      };
-    }
-    return () => window.removeEventListener('hashchange', onHash);
+    const syncTab = (event) => {
+      if (event.key !== null && event.key !== 'geokit_token') return;
+      setUser(null);
+      setToken(localStorage.getItem('geokit_token'));
+    };
+    window.addEventListener('storage', syncTab);
+    return () => {
+      window.removeEventListener('hashchange', onHash);
+      window.removeEventListener('storage', syncTab);
+    };
   }, []);
+
+  useEffect(() => {
+    if (!token) return;
+    let canceled = false;
+    let pending = false;
+    let timer;
+    let failures = 0;
+    let billingChecks = 0;
+    const current = () => !canceled && localStorage.getItem('geokit_token') === token;
+
+    async function refresh() {
+      if (pending || !current()) return;
+      clearTimeout(timer);
+      pending = true;
+      try {
+        const { user, sessionMsRemaining } = await fetchMe();
+        if (!current()) return;
+        failures = 0;
+        setUser(user);
+        const checkingPayment = location.search.includes('billing=success') &&
+          user.subscription.tier !== 'pro' && ++billingChecks < 10;
+        if (checkingPayment) timer = setTimeout(refresh, 1800);
+        else if (Number.isFinite(sessionMsRemaining))
+          timer = setTimeout(refresh, Math.max(1000, sessionMsRemaining));
+      } catch (err) {
+        if (!current()) return;
+        if (err.status === 401) {
+          localStorage.removeItem('geokit_token');
+          setToken(null);
+          setUser(null);
+        } else {
+          // Keep the session during cold starts and temporary network outages.
+          timer = setTimeout(refresh, Math.min(60000, 1500 * 2 ** failures++));
+        }
+      } finally {
+        pending = false;
+      }
+    }
+    const resume = () => {
+      if (!document.hidden) refresh();
+    };
+    refresh();
+    window.addEventListener('online', refresh);
+    document.addEventListener('visibilitychange', resume);
+    return () => {
+      canceled = true;
+      clearTimeout(timer);
+      window.removeEventListener('online', refresh);
+      document.removeEventListener('visibilitychange', resume);
+    };
+  }, [token]);
 
   const continueWithGoogle = async () => {
     setAuthError('');
@@ -75,6 +112,7 @@ export default function App({ googleError = '' }) {
 
   const signOut = () => {
     localStorage.removeItem('geokit_token');
+    setToken(null);
     setUser(null);
   };
 
@@ -126,7 +164,10 @@ export default function App({ googleError = '' }) {
             setAuthOpen(false);
             setAuthError('');
           }}
-          onSuccess={setUser}
+          onSuccess={(account) => {
+            setUser(account);
+            setToken(localStorage.getItem('geokit_token'));
+          }}
           onGoogle={continueWithGoogle}
           googleBusy={googleBusy}
           error={authError}

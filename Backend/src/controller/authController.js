@@ -19,8 +19,11 @@ function verifyPassword(password, stored) {
   return crypto.timingSafeEqual(derived, keyBuf);
 }
 
+// Fixed lifetime from sign-in, independent of Google consent and subscription expiry.
+const SESSION_SECONDS = 7 * 24 * 60 * 60;
+
 function signToken(userId) {
-  return jwt.sign({ sub: String(userId) }, JWT_SECRET, { expiresIn: '7d' });
+  return jwt.sign({ sub: String(userId) }, JWT_SECRET, { expiresIn: SESSION_SECONDS });
 }
 
 function sanitizeUser(u) {
@@ -117,7 +120,11 @@ async function login(req, res) {
 }
 
 async function getMe(req, res) {
-  return res.json({ user: sanitizeUser(req.user) });
+  res.set('Cache-Control', 'no-store');
+  return res.json({
+    user: sanitizeUser(req.user),
+    sessionMsRemaining: Math.max(0, req.user.sessionExpiresAt - Date.now()),
+  });
 }
 
 async function toggleFavoriteComponent(req, res) {
