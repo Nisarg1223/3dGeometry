@@ -54,6 +54,14 @@ Run `npm test --prefix Backend` for simulated Google authentication. Set `TEST_M
 
 Build Frontend from the repository root using npm run build --prefix Frontend. This also generates Backend/private-exports. Deploy Frontend/dist to the web host and Backend including the generated private-exports folder to the API host. Never serve the private folder as static files. Rebuild before deploying either side. Use a reverse proxy for /api or set VITE_API_URL to the absolute API URL ending in /api at frontend build time. Set NODE_ENV=production, MONGO_URI, JWT_SECRET and APP_URL to the exact frontend origin in the backend environment. Keep the secret stable across replicas. Run node server.js in Backend.
 
+### Cloudflare Workers static frontend
+
+Connect the frontend Worker to this repository with root directory `/`, no separate build command, and deploy command `npx wrangler deploy`. The root `wrangler.jsonc` installs the frontend dependencies, runs Vite and publishes only `Frontend/dist`. Its name must match the frontend Worker. If you renamed the Worker, update the name before deploying.
+
+Set `VITE_API_URL` in the frontend build environment to the deployed API URL ending in `/api` when using a separate API. Keep secrets on the backend. This configuration only deploys the website. It does not deploy the Express API, upload private exports or modify the D1 Worker.
+
+Verify from a clean checkout with `npx wrangler deploy --dry-run`. After deployment, the page source should load a hashed `/assets/*.js` module. Requests to `/src/main.jsx` should no longer appear.
+
 ## Stripe setup
 
 1. Start with Stripe test mode. Configure a fixed, licensed recurring USD 19 monthly price. Set STRIPE_PRICE_ID and STRIPE_SECRET_KEY on the server. See Backend/.env.example.
