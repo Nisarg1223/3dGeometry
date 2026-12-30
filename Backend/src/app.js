@@ -1,7 +1,7 @@
 const express = require('express');
 const cors = require('cors');
 const componentRoutes = require('./router/componentRoutes');
-const { isDBConnected } = require('./bd_config/db');
+const { isDBConnected, getDatabaseHint } = require('./bd_config/db');
 
 const app = express();
 app.use('/auth/google', require('./router/google'));
@@ -15,9 +15,11 @@ app.post(
 app.use(express.json({ limit: '2mb' }));
 
 app.get('/api/health', (req, res) => {
-  res.json({
+  const dbConnected = isDBConnected();
+  res.set('Cache-Control', 'no-store').json({
     status: 'ok',
-    dbConnected: isDBConnected(),
+    dbConnected,
+    databaseHint: !dbConnected && process.env.NODE_ENV !== 'production' ? getDatabaseHint() : undefined,
   });
 });
 

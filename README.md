@@ -40,6 +40,14 @@ Email and Google sessions expire seven days after sign-in. Reloading the site do
 
 Run `npm test --prefix Backend` for simulated Google authentication. Set `TEST_MONGO_URI` to a disposable MongoDB database to also test real writes and repeat sign-in.
 
+### Troubleshoot local Google sign-in
+
+Open http://localhost:3000/api/health. Check `dbConnected` even when the API status is `ok`. Google sign-in stores both accounts and one-time tickets in MongoDB. A Cloudflare D1 connection test does not check this API.
+
+- If disconnected, read the local `databaseHint` and backend terminal. On Windows, open `services.msc` and start MongoDB Server if installed. For Atlas, check the database credentials, running cluster and your current public IP in Network Access.
+- The API retries failed initial connections after 5 seconds, doubling the delay up to 60 seconds. Restart the API after changing `Backend/.env`. Existing environment variables override the file.
+- If connected but sign-in still fails, check the backend terminal for write failures. The database user needs read/write access to the application's database, including `users` and `googletickets`.
+
 ## Customize and export
 
 - Product launch pages support a single static GLB or glTF 2.0 file up to 15 MB. Embed textures and buffers. Use uncompressed meshes, no external files, Draco or KTX decoders. For best results use a UV-mapped mesh and name its materials.

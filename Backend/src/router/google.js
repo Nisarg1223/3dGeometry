@@ -89,6 +89,9 @@ async function verifyGoogle(req, _access, _unused, params, _profile, done) {
     );
     done(null, user);
   } catch (error) {
+    if (error.code !== 11000 && error.name?.startsWith('Mongo')) {
+      console.warn('Google account write failed. Check MongoDB connectivity and user write permissions.');
+    }
     done(error);
   }
 }
@@ -140,7 +143,10 @@ router.get('/callback', (req, res, next) => {
     if (status === 403) return finish(res, 'expired');
     if (err) return finish(res, err.code === 11000 ? 'conflict' : 'failed');
     if (!user) return finish(res, 'unverified');
-    return issue(res, user._id, req.signedCookies[cookie].challenge).catch(() => finish(res, 'database'));
+    return issue(res, user._id, req.signedCookies[cookie].challenge).catch(() => {
+      console.warn('Google ticket write failed. Check MongoDB connectivity and googletickets write permissions.');
+      return finish(res, 'database');
+    });
   })(req, res, next);
 });
 
