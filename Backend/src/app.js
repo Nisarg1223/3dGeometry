@@ -4,9 +4,10 @@ const componentRoutes = require('./router/componentRoutes');
 const { isDBConnected, health, getDatabaseHint } = require('./bd_config/db');
 
 const app = express();
+require('./middleware/security')(app);
 app.use('/auth/google', require('./router/google'));
 
-app.use(cors({ origin: process.env.APP_URL ? new URL(process.env.APP_URL).origin : true }));
+app.use(cors({ origin: process.env.APP_URL ? new URL(process.env.APP_URL).origin : (process.env.NODE_ENV === 'production' ? false : 'http://localhost:5173') }));
 app.post(
   '/api/billing/webhook',
   express.raw({ type: 'application/json' }),

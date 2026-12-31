@@ -154,7 +154,7 @@ export default function App({ googleError = '' }) {
         </div>
       </header>
       {template ? (
-        <Editor studio={studio} key={template.id} template={template} />
+        <Editor pro={user?.subscription?.tier === 'pro'} studio={studio} key={template.id} template={template} />
       ) : (
         <Gallery query={query} clearSearch={() => setQuery('')} />
       )}

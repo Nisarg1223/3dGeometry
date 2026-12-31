@@ -37,7 +37,7 @@ for (const view of new Set(Object.values(manifest).map((v) => v.view))) {
     stdin: {
       contents:
         entry +
-        "\nimport {createRoot} from 'react-dom/client'; createRoot(document.getElementById('root')).render(<Site config={window.__SITE__}/>);",
+        "\nimport {createRoot} from 'react-dom/client'; createRoot(document.getElementById('root')).render(<Site config={{template:__TILZO_TEMPLATE__,values:window.__SITE__.values}}/>);",
       resolveDir: path.resolve('src'),
       loader: 'jsx',
     },
@@ -65,7 +65,13 @@ for (const view of new Set(Object.values(manifest).map((v) => v.view))) {
   ]
     .map((d) => read('node_modules/' + d + '/LICENSE', 'utf8'))
     .join('\n');
-  write(out + '/' + view + '.json', JSON.stringify({ css, js, notices }));
+  // Bind HTML to its catalog entry at build time. Only edited values come from the browser.
+  if (js.split('__TILZO_TEMPLATE__').length !== 2) throw Error('Missing template slot');
+  for (const template of TEMPLATES.filter(t => manifest[t.id].view === view)) {
+    if (!/^[a-zA-Z0-9_-]+$/.test(template.id)) throw Error('Invalid template id');
+    const player = js.replace('__TILZO_TEMPLATE__', () => JSON.stringify(template));
+    write(out + '/' + template.id + '.json', JSON.stringify({css, js: player, notices}));
+  }
   // The source archive uses the exact module graph of this view. Inline local assets
   // and combine CSS so the same modules work under both Next and Vite.
   const files = { 'src/styles.css': strToU8(css), 'NOTICES.txt': strToU8(notices) };

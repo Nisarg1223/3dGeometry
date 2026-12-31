@@ -14,7 +14,7 @@ export async function download(template, values, format) {
       '</style></head><body><!--' +
       notices.replaceAll('--', '- -') +
       '--><div id="root"></div><script>window.__SITE__=' +
-      config.replaceAll('<', '\\u003c') +
+      JSON.stringify({ values }).replaceAll('<', '\\u003c') +
       ';</script><script>' +
       js.replace(/<\/script/gi, '<\\/script') +
       '</script></body></html>';

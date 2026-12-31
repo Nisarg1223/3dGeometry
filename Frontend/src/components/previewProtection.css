@@ -1,0 +1,29 @@
+.canvas[data-protected] .preview-stamp {
+  position: absolute;
+  z-index: 2147483646;
+  right: 3%;
+  bottom: 8%;
+  padding: 5px 9px;
+  border-radius: 4px;
+  color: white;
+  background: rgb(0 0 0 / 48%);
+  font: 500 11px/1.4 Inter, sans-serif;
+  letter-spacing: .045em;
+  pointer-events: none;
+  user-select: none;
+}
+.canvas[data-protected].preview-hidden::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: black;
+  z-index: 2147483647;
+}
+@media print {
+  .canvas[data-protected] {
+    background: black !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .canvas[data-protected] > * { display: none !important; }
+}

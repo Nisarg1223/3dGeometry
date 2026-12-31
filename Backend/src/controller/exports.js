@@ -16,6 +16,7 @@ function download(req, res) {
     return res.status(req.user ? 403 : 401).json({ error: 'Pro access required.' });
   }
   res.set('Cache-Control', 'private, no-store');
-  res.sendFile(path.join(folder, view + (format === 'html' ? '.json' : '-' + format + '.zip')));
+  const file = format === 'html' ? id + '.json' : view + '-' + format + '.zip';
+  res.sendFile(path.join(folder, file), { acceptRanges: false, lastModified: false });
 }
 module.exports = download;

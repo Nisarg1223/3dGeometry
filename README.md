@@ -89,3 +89,13 @@ Verify from a clean checkout with `npx wrangler deploy --dry-run`. After deploym
 ## Verification
 
 Run npm run lint --prefix Frontend, npm run build --prefix Frontend and npm test --prefix Backend. The export test needs the generated manifest. Build includes a separate runtime and source archive for each rendering family. Vite and Next exports share the same view code.
+
+## Preview and download protection
+
+Keep the repository private if template source is commercially sensitive. Verify the Cloudflare GitHub integration can read the private repository before changing visibility. Anyone with access to this repository can build the exports.
+
+Only publish Frontend/dist. Cloudflare serves the security policies in public/_headers. Configure equivalent headers on other hosts. The production build rejects raw source maps, source folders and archives. Never expose the development server. Rebuild the private exports and deploy them with the API on every update. HTML players are generated for individual template IDs. The API checks Pro access for paid HTML and every source archive.
+
+Free visitors see a watermark on paid previews. The editor covers these previews when hidden and conceals them during printing. A website cannot reliably block OS screenshots, recording, browser inspection or reuse of downloaded code. The live preview renderer and its media are public. For stronger isolation, serve pre-rendered media in place of interactive previews for visitors without access.
+
+The API limits login, OAuth, export and checkout requests per IP in each server process. When behind a reverse proxy, configure TRUSTED_PROXY_IPS with the trusted ingress IP addresses or CIDRs only, and make sure the ingress overwrites incoming forwarding headers. Use shared rate limits at the edge for multiple replicas. Set APP_URL to the editor origin for cross-origin requests.
