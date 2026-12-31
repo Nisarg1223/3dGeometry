@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useTemplateScroll, scrollView } from './useTemplateScroll';
 import { destination } from './links';
 import './kinetic.css';
@@ -146,12 +146,82 @@ function Drawing({ id }) {
     </svg>
   );
 }
-export default function Kinetic({ template, values: v }) {
+function Arrow() {
+  return (
+    <svg
+      aria-hidden="true"
+      width="0.85em"
+      height="0.85em"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+    >
+      <path d="M2 14L14 2M3 2h11v11" />
+    </svg>
+  );
+}
+function FooterArt({ id }) {
+  return (
+    <svg className="k-emblem" viewBox="0 0 260 160" fill="none" stroke="currentColor" aria-hidden="true">
+      {id === 'strata' &&
+        series(18, (i) => (
+          <path
+            key={i}
+            d={`M-10 ${125 + i * 4} L65 ${45 + i * 5} L92 ${70 + i * 4} L146 ${14 + i * 6} L204 ${90 + i * 4} L224 ${69 + i * 5} L275 ${131 + i * 4}`}
+          />
+        ))}
+      {id === 'phono' &&
+        series(51, (i) => {
+          const h = 6 + Math.abs(Math.sin(i * 0.52) * Math.cos(i * 0.17)) * 64;
+          return <path key={i} strokeWidth="3" d={`M${5 + i * 5} ${80 - h}v${2 * h}`} />;
+        })}
+      {id === 'tessera' &&
+        series(6, (i) => (
+          <g
+            key={i}
+            transform={`translate(${50 + (i % 3) * 80} ${40 + Math.floor(i / 3) * 80}) rotate(${i * 90})`}
+            stroke="none"
+          >
+            <rect x="-40" y="-40" width="80" height="80" fill={i % 2 ? 'var(--sun)' : 'var(--ink)'} />
+            <path d="M-40 -40A80 80 0 0 1 40 40H-40Z" fill={i % 2 ? 'var(--hot)' : 'var(--paper)'} />
+          </g>
+        ))}
+      {id === 'parallax-lab' && (
+        <g>
+          <path d="M0 80H260M130 0V160" strokeDasharray="3 4" />
+          {series(5, (i) => (
+            <circle key={i} cx="130" cy="80" r={14 + i * 15} />
+          ))}
+          <path fill="currentColor" fillOpacity=".3" d="M130 80L130 6A74 74 0 0 1 202 63Z" />
+          <circle cx="167" cy="54" r="5" fill="currentColor" />
+        </g>
+      )}
+      {id === 'fleur' &&
+        series(28, (i) => (
+          <ellipse key={i} cx="130" cy="46" rx="14" ry="41" transform={`rotate(${(i * 360) / 28} 130 80)`} />
+        ))}
+    </svg>
+  );
+}
+export default function Kinetic({ template, values: v, editorTab }) {
   const root = useRef(null),
     details = useRef(null);
   const [active, set] = useState(0);
   useTemplateScroll(root);
+  const end = useRef(null);
+  useEffect(() => {
+    if (!editorTab) return;
+    const target = editorTab === 'footer' ? end.current : editorTab === 'sections' ? details.current : 0;
+    scrollView(root.current, { top: target, behavior: 'instant' });
+  }, [editorTab]);
   const go = (top) => scrollView(root.current, { top });
+  function reveal(index) {
+    set(index);
+    const button = details.current.querySelectorAll('button')[index];
+    button?.focus({ preventScroll: true });
+    go(details.current);
+  }
   const link =
     destination(v.ctaUrl) || (v.email ? 'mailto:' + encodeURIComponent(v.email).replace('%40', '@') : '');
   return (
@@ -171,7 +241,7 @@ export default function Kinetic({ template, values: v }) {
       }}
     >
       <div className="k-intro">
-        <header>
+        <header tabIndex={-1}>
           <strong>{v.brand}</strong>
           <small>{v.badge}</small>
         </header>
@@ -201,9 +271,45 @@ export default function Kinetic({ template, values: v }) {
           ))}
         </div>
       </section>
-      <footer>
-        {link ? <a href={link}>{v.contact} ↗</a> : <button onClick={() => go(0)}>{v.brand} ↑</button>}
-        <button onClick={() => go(0)}>Back to top ↑</button>
+      <footer ref={end} className="k-end">
+        <div className="k-signature">
+          <div>
+            <small>{v.footerLabel}</small>
+            <h2>{v.footerTitle}</h2>
+            {v.footerNote && <p>{v.footerNote}</p>}
+            {link && v.contact && (
+              <a className="k-contact" href={link}>
+                {v.contact} <Arrow />
+              </a>
+            )}
+          </div>
+          <FooterArt id={template.id} />
+        </div>
+        <nav aria-label="Explore sections">
+          {v.items.split('|').map(
+            (item, i) =>
+              item.trim() && (
+                <button key={i} onClick={() => reveal(i)}>
+                  <small>{String(i + 1).padStart(2, '0')}</small>
+                  {item} <Arrow />
+                </button>
+              ),
+          )}
+        </nav>
+        <div className="k-credit">
+          <strong>{v.brand}</strong>
+          <small>
+            © {new Date().getFullYear()} {v.brand}
+          </small>
+          <button
+            onClick={() => {
+              root.current.querySelector('header')?.focus({ preventScroll: true });
+              go(0);
+            }}
+          >
+            {v.topLabel || 'Back to top'} ↑
+          </button>
+        </div>
       </footer>
     </div>
   );
