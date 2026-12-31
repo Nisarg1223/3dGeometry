@@ -21,7 +21,7 @@ Only verified purchasers may publish a review. Share honest feedback without per
   ],
   privacy: [
     'Privacy notice',
-    `We use your name, email, profile image and Google account ID or password hash to authenticate your account. Cloudflare D1 stores account data, saved designs, favorites, payment references and reviews. Dodo Payments processes checkout and receives your name and email to issue a receipt. Google handles Google sign-in. Loading external media and fonts can send your IP address to their hosts.
+    `We use your name, email, profile image and Google account ID or password hash to authenticate your account. Cloudflare D1 stores account data, saved designs, favorites, payment references and reviews. Dodo Payments processes checkout and receives your name and email to issue a receipt. Resend receives your email address and verification link to deliver signup emails. Pending signups expire after 30 minutes. Google handles Google sign-in. Loading external media and fonts can send your IP address to their hosts.
 
 Your browser stores editor settings, uploads and a session token. Sessions last up to seven days. Sign out on shared devices. Export your work before clearing storage. Settings saved to your account may contain text or URLs you entered.
 
