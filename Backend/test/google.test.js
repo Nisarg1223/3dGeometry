@@ -2,13 +2,12 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { once } = require('node:events');
 const { createHash, randomUUID } = require('node:crypto');
-const mongoose = require('mongoose');
+
 const { OAuth2 } = require('oauth');
 const { OAuth2Client } = require('google-auth-library');
 const db = require('../src/bd_config/db');
 const User = require('../src/model/User');
 const app = require('../src/app');
-const Ticket = mongoose.model('GoogleTicket');
 
 test('Passport Google sign-in uses online access, browser state, PKCE, nonce and verified email', async (t) => {
   Object.assign(process.env, {
@@ -31,38 +30,9 @@ test('Passport Google sign-in uses online access, browser state, PKCE, nonce and
     return url.hash.slice(8);
   }
   assert.equal(result(await start()), 'database');
-  const real = Boolean(process.env.TEST_MONGO_URI);
+  const { sql } = await require('../fixtures/d1')(t);
   const sub = randomUUID();
   const email = sub + '@example.com';
-  if (real) {
-    process.env.MONGO_URI = process.env.TEST_MONGO_URI;
-    assert.ok(await db.connectDB());
-    t.after(async () => {
-      await Ticket.deleteMany({ challenge });
-      await User.deleteMany({ googleId: sub });
-      await mongoose.disconnect();
-    });
-    await User.init();
-  } else {
-    let saved;
-    t.mock.method(Ticket, 'create', async (data) => {
-      saved = data;
-    });
-    t.mock.method(Ticket, 'findOneAndDelete', async (filter) => {
-      if (!saved || saved._id !== filter._id || saved.challenge !== filter.challenge) return null;
-      const record = saved;
-      saved = null;
-      return record;
-    });
-    t.mock.method(db, 'isDBConnected', () => true);
-    t.mock.method(User, 'init', async () => User);
-    t.mock.method(User, 'findOneAndUpdate', async (filter, update) => {
-      assert.deepEqual(filter, { googleId: sub });
-      assert.equal(update.$set.email, email);
-      return new User({ ...filter, ...update.$set });
-    });
-  }
-
   let query;
   const profile = { sub, email, name: 'Test account', email_verified: true };
   const exchange = t.mock.method(OAuth2.prototype, 'getOAuthAccessToken', (code, params, done) => {
@@ -130,22 +100,22 @@ test('Passport Google sign-in uses online access, browser state, PKCE, nonce and
   assert.ok(token);
   const { iat, exp } = require('jsonwebtoken').decode(token);
   assert.equal(exp - iat, 7 * 24 * 60 * 60);
-  if (real) {
+  {
     const me = async () =>
       (await (await fetch(base + '/api/auth/me', { headers: { Authorization: 'Bearer ' + token } })).json())
         .user;
     assert.equal((await me()).email, email);
-    const stored = await User.collection.findOne({ googleId: sub });
+    const stored = await User.findByEmail(email);
     assert.doesNotMatch(
       JSON.stringify(stored),
       /test-access-token|test-id-token|test-secret|refresh[_]?token/i,
     );
-    await User.updateOne({ googleId: sub }, { $set: { favorites: ['can'] } });
+    await User.toggle(stored._id, 'can');
     profile.name = 'New name';
     const expired = await attempt();
-    await Ticket.updateOne({ challenge }, { $set: { expiresAt: new Date(0) } });
+    sql.prepare('UPDATE tilzo_tickets SET expiresAt=0 WHERE challenge=?').run(challenge);
     assert.equal((await redeem(verifier, expired)).status, 401);
-    assert.equal(await User.countDocuments({ googleId: sub }), 1);
+    assert.equal(sql.prepare('SELECT count(*) AS n FROM tilzo_users WHERE googleId=?').get(sub).n, 1);
     assert.equal((await me()).name, profile.name);
     assert.deepEqual((await me()).favorites, ['can']);
     profile.sub = randomUUID();

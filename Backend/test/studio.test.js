@@ -4,7 +4,7 @@ const { once } = require('node:events');
 const fs = require('node:fs');
 const path = require('node:path');
 const app = require('../src/app');
-const { getEffectiveTier, memoryUsers } = require('../src/middleware/authMiddleware');
+const { getEffectiveTier } = require('../src/middleware/authMiddleware');
 const { reconcile } = require('../src/controller/billingController');
 let server, url, token, user;
 async function call(path, payload, auth = token) {
@@ -14,7 +14,8 @@ async function call(path, payload, auth = token) {
     body: payload ? JSON.stringify(payload) : undefined,
   });
 }
-before(async () => {
+before(async (t) => {
+  const { sql } = await require('../fixtures/d1')(t);
   server = app.listen(0, '127.0.0.1');
   await once(server, 'listening');
   url = 'http://127.0.0.1:' + server.address().port + '/api';
@@ -22,10 +23,16 @@ before(async () => {
     await call('/auth/register', { name: 'Test', email: 'test@example.org', password: 'local-test-123' })
   ).json();
   token = account.token;
-  user = memoryUsers.get(account.user.id);
+  user = {
+    set subscription(value) {
+      sql
+        .prepare('UPDATE tilzo_users SET subscription=? WHERE _id=?')
+        .run(JSON.stringify(value), account.user.id);
+    },
+  };
 });
 after(() => server.close());
-test('checkout does not charge without persistent storage', async () => {
+test('checkout does not charge without Stripe settings', async () => {
   assert.equal((await call('/billing/checkout', {}, null)).status, 401);
   assert.equal((await call('/billing/checkout', {})).status, 503);
   assert.equal((await call('/billing/webhook', {})).status, 503);
@@ -41,9 +48,9 @@ test('reconciliation follows current Stripe subscriptions for the configured pri
   process.env.STRIPE_PRICE_ID = 'price_studio';
   let saved;
   const store = {
-    updateOne: (query, patch) => {
-      assert.deepEqual(query, { stripeCustomer: 'cus_1' });
-      saved = patch.$set;
+    setSubscription: (customer, id, subscription) => {
+      assert.equal(customer, 'cus_1');
+      saved = { subscription };
     },
   };
   const api = {

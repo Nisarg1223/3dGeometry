@@ -1,45 +1,57 @@
-const mongoose = require('mongoose');
+const schema = require('node:fs').readFileSync(require('node:path').join(__dirname, 'schema.sql'), 'utf8');
+let ready = false;
+let hint = 'Set CLOUDFLARE_ACCOUNT_ID, D1_DATABASE_ID and CLOUDFLARE_API_TOKEN in Backend/.env.';
 
-let lastHint;
-
-function connectionHint(error, uri) {
-  if (error.name === 'MongoParseError' || error.name === 'MongoInvalidArgumentError')
-    return 'Check the MONGO_URI format and URL-encode special characters in the password.';
-  if (error.code === 18 || /authentication failed|bad auth/i.test(error.message))
-    return 'Check the MongoDB database username, password and authSource in MONGO_URI.';
-  if (/ENOTFOUND|EAI_AGAIN|querySrv/i.test(error.message))
-    return 'Check the MongoDB hostname, DNS and cluster availability.';
-  if (/^mongodb:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/i.test(uri))
-    return 'Start the local MongoDB service or set MONGO_URI in Backend/.env and restart the API.';
-  return 'Check the MongoDB host and network access. For Atlas, check cluster status and the IP access list.';
+async function query(sql, params = []) {
+  const { CLOUDFLARE_ACCOUNT_ID: account, D1_DATABASE_ID: id, CLOUDFLARE_API_TOKEN: token } = process.env;
+  if (!account || !id || !token) throw new Error('D1 configuration missing');
+  const endpoint =
+    'https://api.cloudflare.com/client/v4/accounts/' +
+    encodeURIComponent(account) +
+    '/d1/database/' +
+    encodeURIComponent(id) +
+    '/query';
+  try {
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      redirect: 'error',
+      signal: AbortSignal.timeout(12000),
+      headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sql, params: params.map(String) }),
+    });
+    const data = await response.json();
+    if (response.ok && data.success && data.result?.length && data.result.every((r) => r.success))
+      return data.result.at(-1).results;
+    if (data.errors?.some((e) => /UNIQUE constraint failed/i.test(e.message)))
+      throw Object.assign(new Error('Account conflict'), { code: 'CONFLICT' });
+    console.warn('D1 request failed', response.status, Number(data.errors?.[0]?.code));
+  } catch (err) {
+    if (err.code === 'CONFLICT') throw err;
+  }
+  hint = 'Check network access, Cloudflare account and database IDs, and D1 Edit token permissions.';
+  throw new Error('D1 unavailable');
 }
 
-async function connectDB() {
-  const uri = process.env.MONGO_URI?.trim() || 'mongodb://127.0.0.1:27017/geometrics_3d';
+async function startDatabase(delay = 5000) {
   try {
-    await mongoose.connect(uri, {
-      serverSelectionTimeoutMS: process.env.MONGO_URI ? 10000 : 2500,
-    });
-    lastHint = undefined;
-    console.log('MongoDB connected');
+    await query(schema);
+    ready = true;
+    console.log('Cloudflare D1 ready');
+  } catch {
+    ready = false;
+    console.warn(hint);
+    setTimeout(() => startDatabase(Math.min(delay * 2, 60000)), delay).unref();
+  }
+}
+
+async function health() {
+  if (!ready) return false;
+  try {
+    await query('SELECT 1 FROM tilzo_users LIMIT 1');
     return true;
-  } catch (error) {
-    // Never print the driver message. It can contain credentials.
-    lastHint = connectionHint(error, uri);
-    console.warn('MongoDB unavailable.', lastHint);
+  } catch {
     return false;
   }
 }
 
-// Mongoose handles later disconnects itself, but not failed initial connections.
-async function startDatabase(delay = 5000) {
-  if (await connectDB()) return;
-  console.warn(`Retrying MongoDB in ${delay / 1000}s.`);
-  setTimeout(() => startDatabase(Math.min(delay * 2, 60000)), delay).unref();
-}
-
-function isDBConnected() {
-  return mongoose.connection.readyState === 1;
-}
-
-module.exports = { connectDB, startDatabase, isDBConnected, getDatabaseHint: () => lastHint };
+module.exports = { query, startDatabase, health, isDBConnected: () => ready, getDatabaseHint: () => hint };

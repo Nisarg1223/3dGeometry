@@ -19,12 +19,13 @@ test('local restarts reuse the signing key and production requires a configured 
 });
 
 test('email sessions survive 24 hours and end at seven days without extending on use', async (t) => {
+  const state = await require('../fixtures/d1')(t);
   const server = app.listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => server.close());
   const url = 'http://127.0.0.1:' + server.address().port + '/api/auth/';
   const credentials = { name: 'Test', email: 'session@example.org', password: 'test-only' };
-  const me = token => fetch(url + 'me', { headers: { Authorization: 'Bearer ' + token } });
+  const me = (token) => fetch(url + 'me', { headers: { Authorization: 'Bearer ' + token } });
   const hour = 3600000;
   const start = Math.floor(Date.now() / 1000) * 1000;
   let now = start;
@@ -47,6 +48,7 @@ test('email sessions survive 24 hours and end at seven days without extending on
     now += 1000;
     assert.equal((await me(token)).status, 401);
   }
-  // A valid database session must survive a temporary MongoDB outage.
+  // A valid database session must survive a temporary D1 outage.
+  state.offline = true;
   assert.equal((await me(signToken('507f1f77bcf86cd799439011'))).status, 503);
 });

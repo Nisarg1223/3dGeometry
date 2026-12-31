@@ -4,9 +4,6 @@ const User = require('../model/User');
 
 const JWT_SECRET = require('../sessionSecret')();
 
-// Shared in-memory user store for when local MongoDB is offline
-const memoryUsers = new Map();
-
 function getEffectiveTier(user) {
   if (!user || !user.subscription) return 'free';
   if (user.subscription.tier !== 'pro') return 'free';
@@ -20,15 +17,9 @@ function getEffectiveTier(user) {
 async function resolveUserFromToken(token) {
   const payload = jwt.verify(token, JWT_SECRET);
   const sessionExpiresAt = payload.exp * 1000;
-  if (isDBConnected()) {
-    const user = await User.findById(payload.sub).lean();
-    if (!user) return null;
-    return { ...user, id: String(user._id), sessionExpiresAt };
-  }
-  // A persisted account must not be mistaken for a missing local test account.
-  if (!String(payload.sub).startsWith('u-')) throw new Error('Database unavailable');
-  const mem = memoryUsers.get(payload.sub);
-  return mem ? { ...mem, sessionExpiresAt } : null;
+  if (!isDBConnected()) throw new Error('Database unavailable');
+  const user = await User.findById(payload.sub);
+  return user ? { ...user, id: user._id, sessionExpiresAt } : null;
 }
 
 async function requireAuth(req, res, next) {
@@ -80,7 +71,6 @@ function requireProEntitlement(req, res, next) {
 
 module.exports = {
   JWT_SECRET,
-  memoryUsers,
   getEffectiveTier,
   requireAuth,
   optionalAuth,
