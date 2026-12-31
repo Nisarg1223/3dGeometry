@@ -7,7 +7,8 @@ const app = express();
 require('./middleware/security')(app);
 app.use('/auth/google', require('./router/google'));
 
-app.use(cors({ origin: process.env.APP_URL ? new URL(process.env.APP_URL).origin : (process.env.NODE_ENV === 'production' ? false : 'http://localhost:5173') }));
+const frontend = process.env.APP_URL || (process.env.NODE_ENV === 'production' ? '' : 'http://localhost:5173');
+app.use(cors({ origin: URL.canParse(frontend) ? new URL(frontend).origin : false }));
 app.post(
   '/api/billing/webhook',
   express.raw({ type: 'application/json' }),

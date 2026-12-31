@@ -84,7 +84,7 @@ export default function AuthModal({
       onClose();
     } catch (err) {
       setError(err.message || 'Please try again.');
-      if (mode === 'inbox' && [410, 503].includes(err.status)) setMode('register');
+      if (mode === 'inbox' && err.status === 410) setMode('register');
     } finally {
       setBusy(false);
     }

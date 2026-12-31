@@ -53,17 +53,22 @@ const invalid = (res) =>
   res
     .status(410)
     .json({ error: 'This link has expired or was already used. Sign in or create your account again.' });
-const unavailable = (res) =>
-  res.status(503).json({ error: 'We couldn’t send your verification email. Please try again later.' });
 const limited = (res) =>
   res.status(429).json({ error: 'Please wait one minute before requesting another email.' });
 
-async function deliver(res, email, ticket, browser) {
-  try {
-    await mail.send(email, ticket);
-  } catch {
-    await query('DELETE FROM tilzo_pending_accounts WHERE digest=?', [digest(ticket)]);
-    return unavailable(res);
+async function deliver(res, email, ticket, browser, previous) {
+  const code = await mail.send(email, ticket);
+  if (code) {
+    // Keep a previously delivered link usable if its replacement couldn't be sent.
+    if (previous)
+      await query('UPDATE tilzo_pending_accounts SET digest=?,sentAt=?,expiresAt=? WHERE digest=?', [
+        previous.digest,
+        previous.sentAt,
+        previous.expiresAt,
+        digest(ticket),
+      ]);
+    else await query('DELETE FROM tilzo_pending_accounts WHERE digest=?', [digest(ticket)]);
+    return mail.report(res, code);
   }
   return res.status(202).json({ email, browser });
 }
@@ -85,7 +90,8 @@ async function register(req, res) {
     return res
       .status(400)
       .json({ error: 'Enter your full name, a valid email and a password of 8–256 characters.' });
-  if (!mail.configured()) return unavailable(res);
+  const { code } = mail.settings();
+  if (code) return mail.report(res, code);
   const clean = email.trim().toLowerCase();
   if (await User.findByEmail(clean))
     return res
@@ -116,13 +122,14 @@ async function register(req, res) {
 }
 
 async function resend(req, res) {
-  if (!mail.configured()) return unavailable(res);
+  const { code } = mail.settings();
+  if (code) return mail.report(res, code);
   const browser = req.body?.browser;
   if (!valid(browser)) return invalid(res);
   const now = Date.now(),
     ticket = secret();
   const [pending] = await query(
-    'SELECT email,sentAt FROM tilzo_pending_accounts WHERE browserDigest=? AND expiresAt>?',
+    'SELECT email,sentAt,digest,expiresAt FROM tilzo_pending_accounts WHERE browserDigest=? AND expiresAt>?',
     [digest(browser), now],
   );
   if (!pending) return invalid(res);
@@ -133,7 +140,7 @@ async function resend(req, res) {
     [digest(ticket), now, now + lifetime, digest(browser), now - wait, now],
   );
   if (!updated) return limited(res);
-  return deliver(res, updated.email, ticket, browser);
+  return deliver(res, updated.email, ticket, browser, pending);
 }
 
 async function verifyEmail(req, res) {
@@ -152,14 +159,12 @@ async function verifyEmail(req, res) {
       password.length > 256 ||
       !verifyPassword(password, pending.passwordHash)
     )
-      return res
-        .status(401)
-        .json({
-          code: 'PASSWORD_REQUIRED',
-          error: password
-            ? 'Incorrect password. Please try again.'
-            : 'Confirm the password you chose when signing up.',
-        });
+      return res.status(401).json({
+        code: 'PASSWORD_REQUIRED',
+        error: password
+          ? 'Incorrect password. Please try again.'
+          : 'Confirm the password you chose when signing up.',
+      });
   }
   const user = await User.activate(key);
   if (!user) return invalid(res);

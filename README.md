@@ -52,6 +52,10 @@ Email and Google sessions expire seven days after sign-in. Reloading the site do
 
 ## Create an account with email
 
+**Local test without a domain.** Set `APP_URL=http://localhost:5173`, `RESEND_API_KEY` and `EMAIL_FROM=onboarding@resend.dev` in `Backend/.env`. Restart the API. Sign up with the exact address associated with the Resend account. The test sender only delivers there. If that address already uses Google sign-in, use a separate development D1 database or a verified sending domain and a fresh email. The API logs a safe diagnostic code on failed sends. Do not post keys, email links or full environment files.
+
+**Production setup**
+
 1. Verify a sending domain in [Resend](https://resend.com/domains). Create a sending API key scoped to that domain. Keep click tracking disabled for verification emails.
 2. Configure the Express server with `RESEND_API_KEY`, `EMAIL_FROM` (for example `Tilzo Labs <accounts@your-domain.com>`) and `APP_URL` (the exact frontend origin, such as `http://localhost:5173` in development or your production HTTPS URL). Keep secrets out of Vite and Git. Use the D1 settings and session secret above.
 3. Restart the API to create `tilzo_pending_accounts` automatically. Deploy the updated frontend and backend together. Choose **Sign in → Create account** and enter a full name, email and password. Registration sends a link through Resend. Existing accounts and Google sign-in continue to work independently of email delivery.
