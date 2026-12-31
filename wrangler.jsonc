@@ -3,7 +3,7 @@
   "compatibility_date": "2026-01-01",
   "build": {
     "command": "npm ci --prefix Frontend --include=dev && npm run build --prefix Frontend",
-    "watch_dir": ["Frontend/src", "Frontend/public", "Frontend/index.html"]
+    "watch_dir": ["Frontend/src", "Frontend/public", "Frontend/index.html", "Frontend/scripts", "Frontend/vite.config.js", "Frontend/package.json", "Frontend/package-lock.json"]
   },
   "assets": {
     "directory": "./Frontend/dist"

@@ -1,3 +1,5 @@
+import { samples } from '../templates/samples';
+import './previewProtection.css';
 import useSiteScroll from './useSiteScroll';
 import Assets from './Assets';
 import { get, set } from 'idb-keyval';
@@ -135,7 +137,25 @@ function Control({ control: c, value, onChange }) {
   );
 }
 
-export default function Editor({ template, studio }) {
+export default function Editor({ template, studio, pro }) {
+  const protectedPreview = !pro && !samples.includes(template.id);
+  const preview = useRef(null);
+  useEffect(() => {
+    if (!protectedPreview) return;
+    const node = preview.current;
+    const cover = () => node.classList.add('preview-hidden');
+    const restore = () => node.classList.toggle('preview-hidden', document.hidden);
+    restore();
+    document.addEventListener('visibilitychange', restore);
+    window.addEventListener('pagehide', cover);
+    window.addEventListener('pageshow', restore);
+    return () => {
+      document.removeEventListener('visibilitychange', restore);
+      window.removeEventListener('pagehide', cover);
+      window.removeEventListener('pageshow', restore);
+      node.classList.remove('preview-hidden');
+    };
+  }, [protectedPreview]);
   // `past` holds earlier versions for Undo; `last` merges one drag or typing run into one step.
   const [state, setState] = useState(() => ({
     values: savedValues(template),
@@ -333,7 +353,14 @@ export default function Editor({ template, studio }) {
 
   return (
     <main className={expanded ? 'editor expanded' : 'editor'}>
-      <section className={phone ? 'canvas phone' : 'canvas'}>
+      <section ref={preview} className={phone ? 'canvas phone' : 'canvas'}
+        data-protected={protectedPreview || undefined}
+        onContextMenu={e => {
+          if (protectedPreview && !e.target.closest('input, textarea, a, [contenteditable]')) e.preventDefault();
+        }}
+        onDragStart={e => {
+          if (protectedPreview && e.target.matches('img, video')) e.preventDefault();
+        }}>
         <TemplatePreview
           template={template}
           values={values}
@@ -341,6 +368,7 @@ export default function Editor({ template, studio }) {
           onDragEnd={endStep}
           replay={replay}
         />
+        {protectedPreview && <span aria-hidden="true" className="preview-stamp">Tilzo Labs · Preview</span>}
       </section>
       <aside className="panel" onPointerUp={endStep} onBlur={endStep}>
         <div className="panel-head">
