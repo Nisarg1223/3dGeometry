@@ -255,3 +255,170 @@
     padding: 5cqw 0;
   }
 }
+
+.kinetic .k-end {
+  display: block;
+  margin: 0;
+  padding: 5cqw 5cqw max(52px, 5cqw);
+  border: 0;
+  background: var(--ink);
+  color: var(--paper);
+  overflow-wrap: anywhere;
+}
+.k-signature,
+.k-credit,
+.k-end nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3cqw;
+}
+.k-signature {
+  padding-bottom: 5cqw;
+}
+.k-signature > div {
+  flex: 1;
+  min-width: 0;
+}
+.k-end h2 {
+  margin-top: 1.4cqw;
+  font-size: 7cqw;
+}
+.k-end small {
+  text-transform: uppercase;
+}
+.k-end p {
+  margin: 1.5cqw 0 0;
+  max-width: 42ch;
+}
+.k-emblem {
+  width: 31%;
+  color: var(--sun);
+}
+.kinetic .k-end .k-contact {
+  display: inline-block;
+  padding: 0.8em 1.25em;
+  margin-top: 2em;
+  border: 1px solid;
+  border-radius: 50px;
+}
+.k-end nav {
+  flex-wrap: wrap;
+  border-block: 1px solid currentColor;
+  padding: 1.25cqw 0;
+  gap: 0 2cqw;
+}
+.k-end button {
+  min-height: 44px;
+  text-align: left;
+}
+.k-end button small {
+  margin-right: 1em;
+  opacity: 0.75;
+}
+.k-end :is(a, button):hover {
+  text-decoration: underline;
+  text-underline-offset: 0.26em;
+}
+.k-credit {
+  margin-top: 3cqw;
+  flex-wrap: wrap;
+}
+.k-credit strong {
+  font-size: 3.5cqw;
+}
+.k-credit button {
+  margin-left: auto;
+}
+.k-strata .k-end h2 {
+  font-style: italic;
+}
+.k-strata .k-end nav {
+  border-block-style: dashed;
+}
+.k-phono .k-end h2 {
+  font-weight: 900;
+  line-height: 0.85;
+  text-transform: uppercase;
+}
+.k-phono .k-emblem {
+  color: var(--paper);
+}
+.k-phono .k-end nav {
+  font: bold max(14px, 2cqw) monospace;
+  text-transform: uppercase;
+}
+.k-tessera .k-end {
+  background: var(--hot);
+}
+.k-tessera .k-signature {
+  flex-direction: row-reverse;
+}
+.k-tessera .k-end h2 {
+  font-weight: 900;
+}
+.k-parallax-lab .k-end {
+  background: var(--paper);
+  color: var(--hot);
+  border-top: 1px solid;
+  font-family: monospace;
+  background-image: radial-gradient(#ffffff20 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+.k-parallax-lab .k-end p {
+  color: var(--ink);
+}
+.k-parallax-lab .k-emblem {
+  color: currentColor;
+}
+.k-parallax-lab .k-end .k-contact,
+.k-phono .k-end .k-contact {
+  border-radius: 0;
+}
+.k-fleur .k-signature {
+  flex-direction: column-reverse;
+  text-align: center;
+}
+.k-fleur .k-emblem {
+  width: 24%;
+  color: var(--paper);
+}
+.k-fleur .k-end p {
+  margin-inline: auto;
+}
+.k-fleur .k-end nav {
+  justify-content: center;
+  gap: 0 5cqw;
+}
+@container (max-width:620px) {
+  .kinetic .k-signature {
+    flex-direction: column-reverse;
+    align-items: start;
+    gap: 6cqw;
+    padding: 5cqw 0 8cqw;
+  }
+  .kinetic .k-emblem {
+    width: 44%;
+  }
+  .k-fleur .k-signature {
+    align-items: center;
+  }
+  .k-end h2 {
+    font-size: 11cqw;
+    margin-top: 4cqw;
+  }
+  .k-end p {
+    margin-top: 4cqw;
+  }
+  .k-end nav {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  .k-credit strong {
+    font-size: 6cqw;
+  }
+  .k-credit small {
+    order: 3;
+    width: 100%;
+  }
+}

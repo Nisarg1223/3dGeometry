@@ -40,6 +40,15 @@ const PAGE_TABS = [
   ['style', 'Design'],
   ['art', 'Artwork'],
 ];
+const FOOTER_FIELDS = {
+  footerLabel: 'Footer label',
+  footerTitle: 'Footer headline',
+  footerNote: 'Short description',
+  contact: 'Contact button text',
+  email: 'Contact email',
+  ctaUrl: 'Contact URL (overrides email)',
+  topLabel: 'Back to top label',
+};
 const SECTIONS = [
   'parts',
   'notes',
@@ -215,21 +224,26 @@ export default function Editor({ template, studio, pro }) {
         : {};
   const launch = template.layout === 'launch';
   const page = template.layout === 'kinetic' || launch || iris || collection || template.layout === 'edition';
-  const tabs = iris
-    ? [
-        ['text', 'Intro'],
-        ['sections', 'Chapters'],
-        ['style', 'Colors'],
-        ['art', 'Motion'],
-      ]
-    : collection
-      ? PAGE_TABS.map(([id, label]) => [id, id === 'art' ? 'Photos' : label])
-      : page
-        ? PAGE_TABS
-        : TABS;
-  const words = Object.keys(template.text).filter(
-    (k) => !page || SECTIONS.includes(k) === (tab === 'sections'),
-  );
+  const kinetic = template.layout === 'kinetic';
+  const tabs = kinetic
+    ? [...PAGE_TABS, ['footer', 'Footer']]
+    : iris
+      ? [
+          ['text', 'Intro'],
+          ['sections', 'Chapters'],
+          ['style', 'Colors'],
+          ['art', 'Motion'],
+        ]
+      : collection
+        ? PAGE_TABS.map(([id, label]) => [id, id === 'art' ? 'Photos' : label])
+        : page
+          ? PAGE_TABS
+          : TABS;
+  const words = Object.keys(template.text).filter((k) => {
+    if (kinetic && (tab === 'footer' || Object.hasOwn(FOOTER_FIELDS, k)))
+      return tab === 'footer' && Object.hasOwn(FOOTER_FIELDS, k);
+    return !page || SECTIONS.includes(k) === (tab === 'sections');
+  });
   const groups = page
     ? [
         [
@@ -260,7 +274,7 @@ export default function Editor({ template, studio, pro }) {
         ],
       ]
     : groupsFor(tab, template.controls);
-  const writing = tab === 'text' || tab === 'sections';
+  const writing = tab === 'text' || tab === 'sections' || tab === 'footer';
   const defaults = useMemo(() => defaultsFor(template), [template]);
 
   // Takes one key and value, or an object of several (used when dragging text).
@@ -352,22 +366,35 @@ export default function Editor({ template, studio, pro }) {
     materials,
   ]);
 
-  const changed=isChanged(Object.keys(defaults));
-  const original=compare && changed;
+  const changed = isChanged(Object.keys(defaults));
+  const original = compare && changed;
   return (
     <main className={expanded ? 'editor expanded' : 'editor'}>
-      <section ref={preview} className={phone ? 'canvas phone' : 'canvas'} data-protected={protectedPreview || undefined}>
+      <section
+        ref={preview}
+        className={phone ? 'canvas phone' : 'canvas'}
+        data-protected={protectedPreview || undefined}
+      >
         <TemplatePreview
           template={template}
-          values={original?defaults:values}
-          onChange={original?()=>{}:change}
+          editorTab={tab}
+          values={original ? defaults : values}
+          onChange={original ? () => {} : change}
           onDragEnd={endStep}
           replay={replay}
         />
-        {changed && <button className="compare-design" aria-pressed={original} onClick={()=>setCompare(!original)}>{original?'Return to edits':'View original'}</button>}
-        {protectedPreview && <span aria-hidden="true" className="preview-stamp">Tilzo Labs · Preview</span>}
+        {changed && (
+          <button className="compare-design" aria-pressed={original} onClick={() => setCompare(!original)}>
+            {original ? 'Return to edits' : 'View original'}
+          </button>
+        )}
+        {protectedPreview && (
+          <span aria-hidden="true" className="preview-stamp">
+            Tilzo Labs · Preview
+          </span>
+        )}
       </section>
-      <aside onInput={()=>setCompare(false)} className="panel" onPointerUp={endStep} onBlur={endStep}>
+      <aside onInput={() => setCompare(false)} className="panel" onPointerUp={endStep} onBlur={endStep}>
         <div className="panel-head">
           <h2>{template.name}</h2>
           <div className="view-tools">
@@ -379,7 +406,7 @@ export default function Editor({ template, studio, pro }) {
             </button>
           </div>
         </div>
-        <div className="tabs">
+        <div className={kinetic ? 'tabs with-footer' : 'tabs'}>
           {tabs
             .filter(([id]) => template.layout !== 'auth' || id !== 'scene')
             .map(([id, label]) => (
@@ -394,20 +421,30 @@ export default function Editor({ template, studio, pro }) {
           {writing ? (
             <fieldset>
               <legend>
-                {tab === 'sections' ? (iris ? 'Scroll chapters' : 'Details and contact') : 'Words'}
+                {tab === 'footer'
+                  ? 'Footer'
+                  : tab === 'sections'
+                    ? kinetic
+                      ? 'Details'
+                      : iris
+                        ? 'Scroll chapters'
+                        : 'Details and contact'
+                    : 'Words'}
               </legend>
               {words.map((key) => (
                 <label key={key} className="field">
                   <span>
-                    {launch && key === 'notes'
-                      ? 'Three feature descriptions (separate with |)'
-                      : launch && key === 'items'
-                        ? 'Three features (separate with |)'
-                        : template.model && key === 'notes'
-                          ? 'Three part descriptions (separate with |)'
-                          : (chapterLabels[key] ?? (page ? PAGE_LABELS : LABELS)[key])}
+                    {tab === 'footer'
+                      ? FOOTER_FIELDS[key]
+                      : launch && key === 'notes'
+                        ? 'Three feature descriptions (separate with |)'
+                        : launch && key === 'items'
+                          ? 'Three features (separate with |)'
+                          : template.model && key === 'notes'
+                            ? 'Three part descriptions (separate with |)'
+                            : (chapterLabels[key] ?? (page ? PAGE_LABELS : LABELS)[key])}
                   </span>
-                  {['body', 'items', 'notes', 'story'].includes(key) || key.endsWith('Body') ? (
+                  {['body', 'items', 'notes', 'story', 'footerNote'].includes(key) || key.endsWith('Body') ? (
                     <textarea rows="4" value={values[key]} onChange={(e) => change(key, e.target.value)} />
                   ) : (
                     <input type="text" value={values[key]} onChange={(e) => change(key, e.target.value)} />
@@ -417,6 +454,11 @@ export default function Editor({ template, studio, pro }) {
                   )}
                   {collection && key === 'items' && (
                     <small>Use Name / Details for each card. Separate cards with |.</small>
+                  )}
+                  {tab === 'footer' && key === 'contact' && (
+                    <small>
+                      Add a URL or email to show this button. Otherwise the footer links to your sections.
+                    </small>
                   )}
                   {key === 'formUrl' && (
                     <small>

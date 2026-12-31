@@ -45,3 +45,5 @@
  font:600 12px Inter,sans-serif;padding:9px 14px;
 }
 .canvas .compare-design[aria-pressed="true"]{background:#b2f4ce;color:#092518}
+.editor .tabs.with-footer { padding-inline: 9px; flex-wrap: wrap; }
+.editor .tabs.with-footer button { padding-inline: 5px; font-size: 12px; }

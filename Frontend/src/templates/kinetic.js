@@ -1,3 +1,31 @@
+const footers = {
+  strata: [
+    'Plan your crossing',
+    'Trace the high road.',
+    'Follow the route from terrace to salt pan, one village at a time.',
+  ],
+  phono: [
+    'The listening room',
+    'On the flip side.',
+    'Find the field recordings behind the grooves in the session log.',
+  ],
+  tessera: [
+    'Studio index',
+    'Made in Oslo.',
+    'Explore the identities we made for publishers, galleries and film clubs.',
+  ],
+  'parallax-lab': [
+    'Mission control',
+    'Next pass',
+    'Review the flight plan before handing over to the next operator.',
+  ],
+  fleur: [
+    'From the atelier',
+    'The finer folds',
+    'Discover how paper, brass and a single light source come together.',
+  ],
+};
+
 const designs = [
   [
     'strata',
@@ -120,7 +148,22 @@ export const kinetic = designs.map(
     category,
     layout: 'kinetic',
     artwork,
-    text: { brand, badge, headline, body, button, title, items, notes, contact, email: '' },
+    text: {
+      brand,
+      badge,
+      headline,
+      body,
+      button,
+      title,
+      items,
+      notes,
+      footerLabel: footers[id][0],
+      footerTitle: footers[id][1],
+      footerNote: footers[id][2],
+      contact,
+      email: '',
+      topLabel: 'Back to top',
+    },
     controls: [
       ...Object.entries({ background, ink, accent, highlight }).map(([key, value]) => ({
         key,
