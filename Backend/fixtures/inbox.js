@@ -9,6 +9,7 @@ module.exports = function inbox(t) {
   const messages = [];
   t.mock.method(global, 'fetch', async (url, opts) => {
     if (String(url) !== 'https://api.resend.com/emails') return http(url, opts);
+    if (messages.rejection) return Response.json(messages.rejection, { status: 403 });
     if (messages.offline) return Response.json({ error: 'Unavailable' }, { status: 503 });
     const message = JSON.parse(opts.body);
     messages.push({ ...message, ticket: message.html.match(/#verify=([a-zA-Z0-9_-]{43})/)[1] });

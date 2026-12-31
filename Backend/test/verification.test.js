@@ -1,12 +1,14 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { once } = require('node:events');
-const app = require('../src/app');
 const User = require('../src/model/User');
 const credentials = { name: '  Lee Park  ', email: 'LEE@example.org', password: 'test-only-pass' };
 async function setup(t) {
   const { sql } = await require('../fixtures/d1')(t);
   const inbox = require('../fixtures/inbox')(t);
+  // Give each fixture its own Express rate-limit store.
+  delete require.cache[require.resolve('../src/app')];
+  const app = require('../src/app');
   const server = app.listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => server.close());
@@ -70,4 +72,40 @@ test('failed delivery, expired links, invalid input and Google-only password att
   assert.equal(await User.findByEmail(credentials.email), null);
   await User.google('google-user', 'Lee', credentials.email, '');
   assert.equal((await post('login', credentials)).status, 401);
+});
+
+test('local Resend test sender explains recipient restrictions and redacts provider details', async (t) => {
+  const { post, inbox } = await setup(t);
+  process.env.EMAIL_FROM = 'onboarding@resend.dev';
+  inbox.rejection = {
+    name: 'validation_error',
+    message: 'You can only send testing emails to your own email address (private@example.org).',
+  };
+  const denied = await post('register', credentials);
+  assert.equal(denied.status, 503);
+  assert.equal(denied.code, 'MAIL_TEST_RECIPIENT');
+  assert.doesNotMatch(denied.error, /private@example/);
+  inbox.rejection = null;
+  assert.equal((await post('register', credentials)).status, 202);
+  assert.equal(inbox[0].from, 'onboarding@resend.dev');
+});
+
+test('failed resend leaves the original verification link usable', async (t) => {
+  const { post, inbox, sql } = await setup(t);
+  const { browser } = await post('register', credentials);
+  sql.exec('UPDATE tilzo_pending_accounts SET sentAt=sentAt-61000');
+  inbox.offline = true;
+  assert.equal((await post('resend', { browser })).status, 503);
+  assert.ok((await post('verify-email', { browser, ticket: inbox[0].ticket })).token);
+});
+
+test('configuration and delivery errors expose only safe local hints', async (t) => {
+  const { post, inbox } = await setup(t);
+  delete process.env.RESEND_API_KEY;
+  assert.equal((await post('register', credentials)).code, 'MAIL_KEY_MISSING');
+  process.env.RESEND_API_KEY = 'fixture';
+  inbox.rejection = { name: 'validation_error', message: 'The example.org domain is not verified.' };
+  assert.equal((await post('register', credentials)).code, 'MAIL_DOMAIN');
+  inbox.rejection = { name: 'restricted_api_key' };
+  assert.equal((await post('register', credentials)).code, 'MAIL_KEY_INVALID');
 });
