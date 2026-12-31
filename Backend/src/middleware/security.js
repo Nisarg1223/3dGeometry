@@ -28,5 +28,5 @@ module.exports = function security(app) {
   app.use(['/auth/google', '/api/auth/google/exchange'], limit(60, 5 * 60000));
   app.use(['/api/store', '/api/events', '/api/review'], limit(90, 60000));
   app.use('/api/exports', limit(30, 60000));
-  app.use(['/api/billing/checkout', '/api/billing/portal'], limit(10, 60000));
+  app.use('/api/billing/checkout', limit(10, 60000));
 };

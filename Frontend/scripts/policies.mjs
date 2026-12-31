@@ -13,7 +13,7 @@ const pages = {
     'Terms of use',
     `You may preview designs and export the formats included with your plan. Use your own account and only upload content you have permission to use. Protect account access and keep independent copies of your work.
 
-A US$5 lifetime purchase is a single payment for one account. It includes the current library and future standard template additions while Tilzo Labs operates. It does not promise perpetual hosting, custom work or third-party services. Existing monthly subscriptions follow their original terms until canceled through billing.
+A US$5 lifetime purchase is a single payment for one account. It includes the current library and future standard template additions while Tilzo Labs operates. It does not promise perpetual hosting, custom work or third-party services. For an existing monthly plan, use your original billing receipt or contact support to request cancellation.
 
 The commercial license governs downloaded templates. Before deploying, check third-party rights, replace examples and test your links, forms and integrations. You are responsible for your published site.
 
@@ -21,7 +21,7 @@ Only verified purchasers may publish a review. Share honest feedback without per
   ],
   privacy: [
     'Privacy notice',
-    `We use your name, email, profile image and Google account ID or password hash to authenticate your account. Cloudflare D1 stores account data, saved designs, favorites, payment references and reviews. Stripe processes checkout. Google handles Google sign-in. Loading external media and fonts can send your IP address to their hosts.
+    `We use your name, email, profile image and Google account ID or password hash to authenticate your account. Cloudflare D1 stores account data, saved designs, favorites, payment references and reviews. Dodo Payments processes checkout and receives your name and email to issue a receipt. Google handles Google sign-in. Loading external media and fonts can send your IP address to their hosts.
 
 Your browser stores editor settings, uploads and a session token. Sessions last up to seven days. Sign out on shared devices. Export your work before clearing storage. Settings saved to your account may contain text or URLs you entered.
 

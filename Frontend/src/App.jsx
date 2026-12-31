@@ -11,10 +11,13 @@ import Gallery from './components/Gallery';
 import { TEMPLATES } from './templates';
 
 const Editor = lazy(() => import('./components/Editor'));
-if (location.search.includes('billing=')) {
+const params = new URLSearchParams(location.search);
+const billing = params.get('billing');
+const cancelled = billing === 'cancel' || ['failed', 'cancelled', 'canceled'].includes(params.get('status'));
+if (billing) {
   const target = sessionStorage.getItem('billing-template');
-  if (target && TEMPLATES.some((t) => target === '#' + t.id))
-    history.replaceState(null, '', location.pathname + location.search + target);
+  const hash = TEMPLATES.some((t) => target === '#' + t.id) ? target : location.hash;
+  history.replaceState(null, '', location.pathname + hash);
   sessionStorage.removeItem('billing-template');
 }
 const fromHash = () => TEMPLATES.find((t) => `#${t.id}` === window.location.hash);
@@ -65,7 +68,7 @@ export default function App({ googleError = '' }) {
         if (!current()) return;
         failures = 0;
         setUser(user);
-        const checkingPayment = location.search.includes('billing=success') &&
+        const checkingPayment = billing === 'return' && !cancelled &&
           user.subscription.tier !== 'pro' && ++billingChecks < 10;
         if (checkingPayment) timer = setTimeout(refresh, 1800);
         else if (Number.isFinite(sessionMsRemaining))
@@ -159,8 +162,9 @@ export default function App({ googleError = '' }) {
           {user && <AccountMenu email={user.email} onSignOut={signOut} />}
         </div>
       </header>
-      {location.search.includes('billing=success') && <div role="status" className="checkout-message">
-        {user?.subscription?.provider==='stripe-lifetime'?'Your lifetime access is active. Open a template and choose Export.':'Waiting for payment confirmation. If access is delayed, refresh or contact support with your receipt.'}
+      {['return', 'cancel'].includes(billing) && <div role="status" className="checkout-message">
+        {cancelled ? 'Checkout was not completed. You can try again from Pricing.' :
+          user?.subscription?.provider==='lifetime'?'Your lifetime access is active. Open a template and choose Export.':'Waiting for confirmation from Dodo Payments. If access is delayed, refresh or contact support with your receipt.'}
         <button onClick={e=>{history.replaceState(null,'',location.pathname+location.hash);e.currentTarget.parentElement.hidden=true}}>Dismiss</button>
       </div>}
       {template ? (

@@ -9,7 +9,7 @@ const {
   deletePreset,
 } = require('../controller/componentController');
 const { register, login, getMe, toggleFavoriteComponent } = require('../controller/authController');
-const { getBillingStatus, createCheckoutSession, portal } = require('../controller/billingController');
+const { getBillingStatus, createCheckoutSession } = require('../controller/billingController');
 const { requireAuth, optionalAuth } = require('../middleware/authMiddleware');
 
 const router = express.Router();
@@ -39,6 +39,5 @@ router.delete('/presets/:id', requireAuth, deletePreset);
 // Billing & Entitlements
 router.get('/billing/status', optionalAuth, getBillingStatus);
 router.post('/billing/checkout', requireAuth, createCheckoutSession);
-router.post('/billing/portal', requireAuth, portal);
 
 module.exports = router;

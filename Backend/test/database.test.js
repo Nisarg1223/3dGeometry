@@ -14,10 +14,11 @@ test('D1 initialization, account isolation, favorites, subscriptions and outages
   await assert.rejects(User.google('subject', 'Test', user.email, ''), { code: 'CONFLICT' });
   assert.deepEqual((await User.toggle(id, "a'b")).favorites, ["a'b"]);
   assert.deepEqual((await User.toggle(id, "a'b")).favorites, []);
-  await User.claimCustomer(id, 'cust');
-  assert.equal((await User.claimCustomer(id, 'other')).stripeCustomer, 'cust');
-  await User.setSubscription('cust', 'sub', { tier: 'pro' });
-  assert.equal((await User.findById(id)).subscription.tier, 'pro');
+  await User.saveCheckout('cks_test', id, 'pdt_once');
+  await User.recordOrder('pay_test', 'cks_test', 'pdt_once');
+  assert.equal((await User.findById(id)).subscription.provider, 'lifetime');
+  await User.revoke('pay_test');
+  assert.equal((await User.findById(id)).subscription.tier, 'free');
   const project = await Project.create(id, 'Test', '');
   assert.equal((await Project.list(id))[0]._id, project._id);
   const row = await Preset.create(
@@ -33,4 +34,16 @@ test('D1 initialization, account isolation, favorites, subscriptions and outages
   await assert.rejects(User.findById(id), /D1 unavailable/);
   state.offline = false;
   assert.equal(await db.health(), true);
+});
+
+test('existing lifetime purchases and reversals survive D1 startup without a Dodo session', async (t) => {
+  const { sql } = await require('../fixtures/d1')(t);
+  const user = await User.create('Existing', 'old@example.org', 'hash');
+  sql.exec('DROP TABLE tilzo_dodo_checkouts');
+  sql.prepare("INSERT INTO tilzo_orders VALUES ('legacy', ?, 1, datetime('now'))").run(user._id);
+  await db.startDatabase();
+  assert.equal((await User.findByEmail(user.email)).subscription.provider, 'lifetime');
+  await User.revoke('legacy');
+  await db.startDatabase();
+  assert.equal((await User.findById(user._id)).subscription.tier, 'free');
 });

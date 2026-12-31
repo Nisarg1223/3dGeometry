@@ -78,10 +78,6 @@ export function createCheckoutSession() {
   return apiRequest('/billing/checkout', { method: 'POST' });
 }
 
-export function openPortal() {
-  return apiRequest('/billing/portal', { method: 'POST' });
-}
-
 export async function exportBundle(id, format) {
   const res = await fetch(API_BASE + '/exports/' + encodeURIComponent(id) + '/' + format, {
     headers: getAuthHeaders(),

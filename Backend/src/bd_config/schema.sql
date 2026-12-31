@@ -7,8 +7,6 @@ CREATE TABLE IF NOT EXISTS tilzo_users (
   picture TEXT,
   lastGoogleLoginAt TEXT,
   favorites TEXT NOT NULL DEFAULT '[]',
-  stripeCustomer TEXT UNIQUE,
-  stripeSubscription TEXT UNIQUE,
   subscription TEXT NOT NULL DEFAULT '{"tier":"free","status":"active"}',
   createdAt TEXT NOT NULL,
   CHECK (passwordHash IS NOT NULL OR googleId IS NOT NULL)
@@ -62,3 +60,9 @@ CREATE TABLE IF NOT EXISTS tilzo_events (
  PRIMARY KEY(day,template,action)
 );
 CREATE TABLE IF NOT EXISTS tilzo_reversals (payment TEXT PRIMARY KEY NOT NULL);
+CREATE TABLE IF NOT EXISTS tilzo_dodo_checkouts (
+  sessionId TEXT PRIMARY KEY NOT NULL,
+  userId TEXT NOT NULL REFERENCES tilzo_users(_id),
+  productId TEXT NOT NULL,
+  createdAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);

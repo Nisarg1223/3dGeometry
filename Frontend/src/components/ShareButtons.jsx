@@ -6,7 +6,6 @@ import { samples } from '../templates/samples';
 import {
   record,
   createCheckoutSession,
-  openPortal,
   fetchPresets,
   savePreset,
   deletePreset,
@@ -19,7 +18,7 @@ export default function ShareButtons({ template, user, login, studio }) {
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState([]);
   const pro = user?.subscription.tier === 'pro';
-  const lifetime = user?.subscription.provider === 'stripe-lifetime';
+  const lifetime = user?.subscription.provider === 'lifetime';
   const free = samples.includes(template?.id);
   async function perform(task) {
     setBusy(true);
@@ -165,7 +164,7 @@ export default function ShareButtons({ template, user, login, studio }) {
         )}
         {!pro && (
           <p>
-            Pay once for all current templates and future standard additions while Tilzo Labs operates. Free
+            Pay once through Dodo Payments for all current templates and future standard additions while Tilzo Labs operates. Free
             includes previews, prompts, settings and {samples.length} HTML samples. Pro includes every HTML
             download, React and Next.js projects, and up to 200 saved versions.
           </p>
@@ -185,11 +184,11 @@ export default function ShareButtons({ template, user, login, studio }) {
         </p>
         <button
           className="upgrade"
-          disabled={busy || lifetime}
+          disabled={busy || pro}
           onClick={() =>
             user
               ? perform(async () => {
-                  const { url } = await (pro ? openPortal() : createCheckoutSession());
+                  const { url } = await createCheckoutSession();
                   sessionStorage.setItem('billing-template', location.hash);
                   window.location.assign(url);
                 })
@@ -199,9 +198,9 @@ export default function ShareButtons({ template, user, login, studio }) {
           {lifetime
             ? 'Lifetime access active'
             : pro
-              ? 'Manage subscription'
+              ? 'Pro access active'
               : user
-                ? 'Unlock for $5 · Pay once'
+                ? 'Pay $5 with Dodo Payments'
                 : 'Sign in to unlock · $5 once'}
         </button>
         <div role="status">{busy ? 'Working…' : message}</div>
