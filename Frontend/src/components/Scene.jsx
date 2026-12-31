@@ -3,7 +3,7 @@ import { useTemplateScroll } from './useTemplateScroll';
 import { destination } from './links';
 import { useRef } from 'react';
 import AnimatedText, { Counter, RotatingWords } from './AnimatedText';
-import './hero.css';
+import MotionHero from './MotionHero';
 import './media.css';
 import MediaStage from './MediaStage';
 
@@ -53,6 +53,24 @@ export default function Scene({ template, values, onChange, onDragEnd, replay })
     onDragEnd();
   };
 
+  if (template.layout === 'hero')
+    return (
+      <MotionHero
+        root={scroll}
+        template={template}
+        v={values}
+        replay={replay}
+        drag={{ onPointerDown: start, onPointerMove: move, onPointerUp: stop, onPointerCancel: stop }}
+      >
+        <Stage
+          progress={progress}
+          id={template.id}
+          values={values}
+          buildKey={buildKeyFor(template, values)}
+        />
+      </MotionHero>
+    );
+
   return (
     <div ref={scroll} data-stage-scroll="sticky" tabIndex={0} aria-label={template.name}>
       <div
@@ -89,11 +107,6 @@ export default function Scene({ template, values, onChange, onDragEnd, replay })
             )}
           </ResponsiveNav>
           {template.layout === 'media' && (
-            <div className="tpl-actions">
-              <a href={destination(values.ctaUrl) || 'mailto:'}>{values.button}</a>
-            </div>
-          )}
-          {template.layout === 'hero' && (
             <div className="tpl-actions">
               <a href={destination(values.ctaUrl) || 'mailto:'}>{values.button}</a>
             </div>

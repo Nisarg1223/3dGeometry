@@ -5,6 +5,7 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { FLOW_SCENES } from './scenes/flow';
 import { SCENES } from './scenes';
 
 function dispose(root) {
@@ -30,16 +31,17 @@ export default function Stage({ id, values, buildKey, progress }) {
 
   useEffect(() => {
     const el = host.current;
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    const flow = FLOW_SCENES.includes(id);
+    const renderer = new THREE.WebGLRenderer({ antialias: !flow });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, flow ? 1.25 : 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     el.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
     const pmrem = new THREE.PMREMGenerator(renderer);
-    const room = new RoomEnvironment();
-    const env = pmrem.fromScene(room, 0.04);
-    scene.environment = env.texture;
+    const room = flow ? null : new RoomEnvironment();
+    const env = room && pmrem.fromScene(room, 0.04);
+    scene.environment = env?.texture ?? null;
 
     const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 200);
     const composer = new EffectComposer(renderer);
@@ -48,7 +50,9 @@ export default function Stage({ id, values, buildKey, progress }) {
     composer.addPass(bloom);
     composer.addPass(new OutputPass());
 
+    let lastStaticFrame;
     const resize = () => {
+      lastStaticFrame = null;
       const w = el.clientWidth || 1;
       const h = el.clientHeight || 1;
       renderer.setSize(w, h);
@@ -109,6 +113,9 @@ export default function Stage({ id, values, buildKey, progress }) {
       const dt = Math.min((now - last) / 1000, 0.05);
       last = now;
       const v = live.current;
+      // A reduced-motion shader only needs repainting on edits and resize.
+      if (flow && still && lastStaticFrame === v) return;
+      lastStaticFrame = still ? v : null;
       if (!still) time += dt * v.speed;
       if (current) {
         const narrow = camera.aspect < 0.9;
@@ -125,7 +132,7 @@ export default function Stage({ id, values, buildKey, progress }) {
           drag.x + motion * (v.explode == null ? 1.65 : 0.38),
           0,
         );
-        current.update?.(time, v.explode == null ? v : { ...v, explode: v.explode * fraction });
+        current.update?.(time, v.explode == null ? v : { ...v, explode: v.explode * fraction }, motion);
       }
       composer.render();
     });
@@ -137,9 +144,9 @@ export default function Stage({ id, values, buildKey, progress }) {
       window.removeEventListener('pointerup', up);
       el.removeEventListener('pointerdown', down);
       clear();
-      env.dispose();
+      env?.dispose();
       pmrem.dispose();
-      dispose(room);
+      if (room) dispose(room);
       composer.passes.forEach((p) => p.dispose?.());
       composer.dispose();
       renderer.dispose();

@@ -1,3 +1,4 @@
+import { heroEdits } from './heroEdits';
 import { launchOverrides } from './launchDefaults';
 import { workflows } from './workflows';
 import { TEXT_CONTROLS, defaultsFor } from '.';
@@ -10,6 +11,7 @@ export const categoryOf = (t) => t.category
 export function savedValues(t) {
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(`geokit_template_${t.id}`)) ?? {}; } catch { /* use defaults */ }
+  if (t.layout === 'hero' && !Object.hasOwn(saved, 'notes')) saved = heroEdits(t.id, saved);
   if (t.layout === 'framed' && saved.body === 'Slide to take it apart.') delete saved.body;
   return { ...defaultsFor(t), ...(t.layout === "launch" ? launchOverrides(t.id, saved) : saved) };
 }
@@ -65,6 +67,6 @@ function descriptionFor(t, values) {
     'Page text:', ...Object.keys(t.text).map((k) => `- ${k}: ${v[k]}`),
     '3D scene settings:', ...t.controls.map((c) => `- ${c.label}: ${v[c.key]}`),
     'Text position and motion:', ...TEXT_CONTROLS.flatMap(([, list]) => list).map((c) => `- ${c.label}: ${v[c.key]}`),
-    'Let the visitor drag to rotate the 3D object, and respect reduced-motion preferences.',
+    t.layout === 'hero' ? t.composition + '. Animate the shader and illustration on scroll. Link navigation to three descriptions, then end with a contact footer.' : 'Let the visitor drag to rotate the 3D object, and respect reduced-motion preferences.',
   ].join('\n');
 }

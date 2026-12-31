@@ -1,3 +1,4 @@
+import { heroes } from './heroes';
 import {kinetic} from './kinetic';
 import {launchPage} from './launch';
 import { PARTICLES } from './particles';
@@ -180,29 +181,18 @@ TEMPLATES.push(...LAUNCH.map(([id, name, layout, brand, headline, body, button, 
   ],
 })));
 
-// Motion heroes: full-screen animated background with a floating menu bar.
-// id, name, brand, headline, description, button, background, primary, accent, angle
-const FLOW = [
-  ['aurora', 'Aurora curtains', 'Northline', 'Calm data. Clear calls.', 'Analytics that tells your team what changed and why.', 'See it live', '#01060a', '#21f2a0', '#7b4dff', 0],
-  ['ink', 'Liquid ink', 'Inkwell', 'Write freely. Publish boldly.', 'A writing studio for teams who care about every word.', 'Open the studio', '#05030a', '#e0338a', '#3a66ff', 0],
-  ['beams', 'Stage light beams', 'Lumora', 'Put your work in the spotlight.', 'Host launches and premieres that feel like an event.', 'Book a tour', '#030207', '#ffb347', '#ff4d6d', 0],
-  ['contour', 'Contour map', 'Terrain', 'Map the unknown. Move first.', 'Location intelligence for planners and field teams.', 'Request access', '#030705', '#2fbf71', '#d9f99d', 0],
-  ['nebula', 'Deep nebula', 'Orrery', 'Big questions. Fast answers.', 'A research assistant that reads alongside you.', 'Ask anything', '#020208', '#6d5dfc', '#ff6bd6', 0],
-  ['ripple', 'Sound ripples', 'Resona', 'Every voice. Every room.', 'Studio-quality meetings from any microphone.', 'Try it today', '#02070c', '#27d3ff', '#3355ff', 0],
-  ['neon', 'Neon ribbons', 'Cadence', 'Keep the flow. Skip the busywork.', 'Automations that connect the tools you already use.', 'Build a flow', '#07030c', '#ff2e88', '#22d3ee', -18],
-  ['orbs', 'Soft colour orbs', 'Bloomly', 'Feel better. A little every day.', 'Gentle routines and reminders for a steadier week.', 'Get the app', '#0b0710', '#ff8a5b', '#8b7bff', 0],
-  ['horizon', 'Digital horizon', 'Gridworks', 'Build further. Scale quietly.', 'Cloud infrastructure that stays out of your way.', 'Deploy now', '#03020b', '#7c3aed', '#06b6d4', 0],
-];
-
-TEMPLATES.push(...FLOW.map(([id, name, brand, headline, body, button, background, primary, accent, angle]) => ({
-  id, name, layout: 'hero', category: 'Motion hero',
-  text: { brand, nav: 'Home, Features, Pricing, About', headline, body, button },
-  controls: [
-    color('background', 'Background', background), color('primary', 'First light', primary), color('accent', 'Second light', accent),
-    range('detail', 'Pattern detail', 1, 0.5, 2, 0.05), range('angle', 'Pattern angle', angle, -90, 90, 1, true),
-    ...common({ glow: 0.1 }),
-  ],
-})));
+TEMPLATES.push(...heroes.map(([id, name, brand, badge, headline, body, button, palette, nav, title, notes, contact, composition]) => {
+  const [background, primary, accent, ink] = palette.split(' ');
+  return {
+    id, name, layout: 'hero', category: 'Motion hero', ink, composition,
+    text: { brand, nav, badge, headline, body, button, title, notes, contact },
+    controls: [
+      color('background', 'Background', background), color('primary', 'First light', primary), color('accent', 'Second light', accent),
+      range('detail', 'Pattern detail', 1, 0.5, 2, 0.05), range('angle', 'Pattern angle', id === 'neon' ? -18 : 0, -90, 90, 1, true),
+      ...common({ glow: 0.1 }),
+    ],
+  };
+}));
 
 // Creator landing pages: moving photo and video cards around a headline.
 // id, name, brand, badge, headline, description, button, note, background, accent, text color

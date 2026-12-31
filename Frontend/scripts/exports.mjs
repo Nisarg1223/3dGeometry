@@ -63,7 +63,7 @@ for (const view of new Set(Object.values(manifest).map((v) => v.view))) {
     'react-dom',
     'lenis',
     ...(js.includes('THREE') ? ['three'] : []),
-    ...Object.keys(pkg.dependencies).filter((d) => d.startsWith('@fontsource/') && view === 'LaunchPage'),
+    ...Object.keys(pkg.dependencies).filter((d) => d.startsWith('@fontsource/') && ['Scene','LaunchPage'].includes(view)),
   ]
     .map((d) => read('node_modules/' + d + '/LICENSE', 'utf8'))
     .join('\n');

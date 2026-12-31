@@ -36,7 +36,7 @@ const STYLES = {
     float k = pow(noise(vec2(an * 9.0 * detail + t * 0.3, t * 0.1)), 3.0) + 0.5 * pow(noise(vec2(an * 23.0 * detail - t * 0.5, 4.0)), 4.0);
     return bg + mix(a, b, noise(vec2(an * 4.0, t * 0.15))) * k * exp(-r * 1.1) * 2.6;`,
   contour: `float h = fbm(p * detail * 1.6 + vec2(t * 0.07, -t * 0.04));
-    float line = smoothstep(0.12, 0.0, abs(fract(h * 14.0) - 0.5));
+    float line = 1.0 - smoothstep(0.0, 0.12, abs(fract(h * 14.0) - 0.5));
     return bg + mix(a, b, smoothstep(0.3, 0.7, h)) * line * smoothstep(0.15, 0.75, h) * 1.3;`,
   nebula: `float f = fbm(p * detail * 2.0 + fbm(p * 3.0 - t * 0.05));
     float star = step(0.9975, hash(floor((p + t * 0.006) * 260.0)));
@@ -84,9 +84,9 @@ export default function flow(name) {
     };
     world.add(plane);
     return {
-      update(time, live) {
-        uniforms.t.value = time + 8;
-        uniforms.zoom.value = live.scale;
+      update(time, live, travel = 0) {
+        uniforms.t.value = time + 8 + travel * 4;
+        uniforms.zoom.value = live.scale * (1 + travel * 0.35);
         uniforms.angle.value = (live.angle * Math.PI) / 180;
         uniforms.offset.value.set(live.posX * 0.1, live.posY * 0.1);
       },
