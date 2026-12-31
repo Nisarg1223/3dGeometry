@@ -1,3 +1,4 @@
+import {kinetic} from './kinetic';
 import {launchPage} from './launch';
 import { PARTICLES } from './particles';
 import { scrollModels } from './scrollModels';
@@ -226,11 +227,12 @@ TEMPLATES.push(...MEDIA.map(([id, name, brand, badge, headline, body, button, no
 TEMPLATES.push(...AUTH, ...EDITIONS, ...COLLECTIONS, iris, ...scrollModels, ...PARTICLES);
 TEMPLATES.forEach((t,i)=>{if(t.category==="Product launch" || ["earbuds","dune"].includes(t.id)) TEMPLATES[i]=launchPage(t)});
 
+TEMPLATES.push(...kinetic);
 for(const t of TEMPLATES){
  if(t.layout==='auth')Object.assign(t.text,{formUrl:'',forgotUrl:'',socialUrls:''});
  else {
   t.text.ctaUrl='';
-  if(!['launch','iris','collection','edition'].includes(t.layout))t.text.navUrls='';
+  if(!['launch','iris','collection','edition','kinetic'].includes(t.layout))t.text.navUrls='';
  }
 }
 

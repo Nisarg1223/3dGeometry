@@ -40,3 +40,25 @@ CREATE TABLE IF NOT EXISTS tilzo_presets (
   createdAt TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS tilzo_presets_owner ON tilzo_presets(userId, createdAt);
+CREATE TABLE IF NOT EXISTS tilzo_orders (
+ payment TEXT PRIMARY KEY NOT NULL,
+ userId TEXT NOT NULL REFERENCES tilzo_users(_id),
+ active INTEGER NOT NULL,
+ purchased TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS tilzo_orders_owner ON tilzo_orders(userId,active);
+CREATE TABLE IF NOT EXISTS tilzo_reviews (
+ userId TEXT PRIMARY KEY REFERENCES tilzo_users(_id),
+ alias TEXT NOT NULL,
+ stars INTEGER NOT NULL CHECK(stars BETWEEN 1 AND 5),
+ body TEXT NOT NULL,
+ posted TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS tilzo_events (
+ day TEXT NOT NULL,
+ template TEXT NOT NULL,
+ action TEXT NOT NULL,
+ total INTEGER NOT NULL DEFAULT 1,
+ PRIMARY KEY(day,template,action)
+);
+CREATE TABLE IF NOT EXISTS tilzo_reversals (payment TEXT PRIMARY KEY NOT NULL);

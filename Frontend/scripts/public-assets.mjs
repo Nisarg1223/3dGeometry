@@ -22,3 +22,43 @@ for (const file of await readdir('public/previews')) {
     .jpeg({ quality: 82, progressive: true })
     .toFile('dist/previews/' + file);
 }
+
+await mkdir('dist/reels', { recursive: true });
+for (const reel of ['phono', 'tessera', 'strata', 'parallax-lab', 'fleur']) {
+  await copyFile('public/reels/' + reel + '.webm', 'dist/reels/' + reel + '.webm');
+}
+
+import { writeFile, readFile } from 'node:fs/promises';
+import { documents } from './policies.mjs';
+import { loadEnv } from 'vite';
+const env = loadEnv('production', process.cwd());
+const pages = documents(env.VITE_SUPPORT_EMAIL);
+for (const [file, html] of Object.entries(pages)) await writeFile('dist/' + file, html);
+const host = env.VITE_SITE_URL || process.env.CF_PAGES_URL;
+if (host) {
+  const url = new URL(host);
+  if (url.protocol !== 'https:') throw Error('VITE_SITE_URL must use HTTPS');
+  const origin = url.origin;
+  const urls = ['', ...Object.keys(pages)].map((page) => '<url><loc>' + origin + '/' + page + '</loc></url>');
+  await writeFile(
+    'dist/sitemap.xml',
+    '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
+      urls.join('') +
+      '</urlset>',
+  );
+  await writeFile('dist/robots.txt', 'User-agent: *\nAllow: /\nSitemap: ' + origin + '/sitemap.xml\n');
+  const index = await readFile('dist/index.html', 'utf8');
+  await writeFile(
+    'dist/index.html',
+    index.replace(
+      '</head>',
+      '<link rel="canonical" href="' +
+        origin +
+        '/"><meta property="og:url" content="' +
+        origin +
+        '/"><meta property="og:image" content="' +
+        origin +
+        '/previews/phono.jpg"></head>',
+    ),
+  );
+}

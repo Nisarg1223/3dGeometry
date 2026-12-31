@@ -79,12 +79,20 @@ Set `VITE_API_URL` in the frontend build environment to the deployed API URL end
 
 Verify from a clean checkout with `npx wrangler deploy --dry-run`. After deployment, the page source should load a hashed `/assets/*.js` module. Requests to `/src/main.jsx` should no longer appear.
 
-## Stripe setup
+## Lifetime checkout and storefront
 
-1. Start with Stripe test mode. Configure a fixed, licensed recurring USD 19 monthly price. Set STRIPE_PRICE_ID and STRIPE_SECRET_KEY on the server. See Backend/.env.example.
-2. Send checkout.session.completed, customer.subscription.created, customer.subscription.updated, customer.subscription.deleted, invoice.paid and invoice.payment_failed to /api/billing/webhook. Set STRIPE_WEBHOOK_SECRET to that endpoint's signing secret. For development use Stripe CLI forwarding to localhost:3000/api/billing/webhook.
-3. Configure the Stripe billing portal with cancellation enabled. Customers manage subscriptions through the portal. Only active matching subscriptions grant Pro through their paid period. Redirects do not grant access.
-4. Verify checkout, repeat webhooks, renewal, cancellation, failed payment and access expiry with a test account before switching to live credentials. Use separate test and live database records.
+1. Start in Stripe test mode. Create an active one-time USD 5 price and set STRIPE_LIFETIME_PRICE_ID, STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET on the Express server. Keep STRIPE_PRICE_ID only for an existing monthly price. The old price is never accepted for a new lifetime checkout. Existing subscribers keep the billing portal and subscription reconciliation. No automatic cancellation or conversion is performed.
+2. Send checkout.session.completed, checkout.session.async_payment_succeeded, charge.refunded and charge.dispute.created to /api/billing/webhook. Keep customer.subscription.created, customer.subscription.updated and customer.subscription.deleted for legacy subscriptions. Test a purchase, webhook retries and a full refund. A dispute suspends access until manual review. After a successful dispute resolution, verify the Stripe payment before restoring access manually. Keep separate test and live databases.
+3. Restart the API so schema.sql creates the order, reversal, feedback and counter tables. Orders are matched by customer, account and payment. A full refund hides the corresponding review if no eligible order remains. Review submissions require an active lifetime purchase. Review moderation is manual in D1.
+4. Set VITE_SITE_URL to the public HTTPS origin for canonical URLs, an absolute social preview image, robots.txt and sitemap.xml. Set VITE_SUPPORT_EMAIL to a monitored public address. Check the draft policies in Frontend/scripts/policies.mjs and legal rights to bundled assets before selling. The license assumes one individual, unlimited client sites, future standard additions during service operation and continued use of authorized downloads. Verify payment availability in your jurisdiction.
+5. Build and deploy both components. The gallery shows ten featured designs, five starter picks followed by the other existing free downloads, five silent WebM demos, newest first sorting, and popular rankings once events exist. Use the D1 console for the following reports. Views and export clicks are anonymous activity counts and may include repeats. Orders are independently verified. No visitor identity is attached to counters.
+
+```sql
+SELECT day, action, SUM(total) AS activity FROM tilzo_events GROUP BY day,action ORDER BY day DESC;
+SELECT date(purchased) AS day, count(*) AS purchases FROM tilzo_orders
+WHERE active=1 AND payment NOT IN (SELECT payment FROM tilzo_reversals)
+GROUP BY date(purchased) ORDER BY day DESC;
+```
 
 ## Verification
 
@@ -96,7 +104,7 @@ Keep the repository private if template source is commercially sensitive. Verify
 
 Only publish Frontend/dist. Cloudflare serves the security policies in public/_headers. Configure equivalent headers on other hosts. The production build rejects raw source maps, source folders and archives. Never expose the development server. Rebuild the private exports and deploy them with the API on every update. HTML players are generated for individual template IDs. The API checks Pro access for paid HTML and every source archive.
 
-The production build publishes only the listed static assets and 86 resized, branded JPEG previews. Original previews and the standalone Veyra example remain in the repository. Use npm run build --prefix Frontend followed by npm run preview --prefix Frontend to check the production bundle locally. Development mode serves unprocessed files.
+The production build publishes only the listed static assets and 91 resized, branded JPEG previews. Original previews and the standalone Veyra example remain in the repository. Use npm run build --prefix Frontend followed by npm run preview --prefix Frontend to check the production bundle locally. Development mode serves unprocessed files.
 
 The studio cancels common inspect, view-source and save shortcuts when the browser forwards them, suppresses non-editable context menus and prevents native media dragging. These restrictions are excluded from customer exports. Free visitors see a watermark on paid previews. The editor covers these previews when hidden and conceals them during printing. A website cannot reliably block OS screenshots, recording, browser inspection or reuse of downloaded code. The live preview renderer and its media are public. For stronger isolation, serve pre-rendered media in place of interactive previews for visitors without access.
 

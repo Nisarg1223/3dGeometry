@@ -2,7 +2,10 @@ const { rateLimit } = require('express-rate-limit');
 
 function limit(max, windowMs) {
   return rateLimit({
-    windowMs, limit: max, standardHeaders: 'draft-7', legacyHeaders: false,
+    windowMs,
+    limit: max,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
     message: { error: 'Too many requests. Please wait before trying again.' },
   });
 }
@@ -23,6 +26,7 @@ module.exports = function security(app) {
   });
   app.use(['/api/auth/login', '/api/auth/register'], limit(20, 15 * 60000));
   app.use(['/auth/google', '/api/auth/google/exchange'], limit(60, 5 * 60000));
+  app.use(['/api/store', '/api/events', '/api/review'], limit(90, 60000));
   app.use('/api/exports', limit(30, 60000));
-  app.use(['/api/billing/checkout','/api/billing/portal'], limit(10, 60000));
+  app.use(['/api/billing/checkout', '/api/billing/portal'], limit(10, 60000));
 };
