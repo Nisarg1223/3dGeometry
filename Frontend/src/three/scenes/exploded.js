@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { light, metal } from './common';
 
-// Each product is a list of layers [distance, build]. The slider moves layers along Z.
+// Each product is a list of layers [distance, build]. Scroll separates the layers along their local Z axis.
 function kit(v) {
   const m = {
     shell: metal(v.shell, v.roughness),
@@ -126,9 +126,43 @@ export default function exploded(name) {
     light(world, v.accent, 3, -5, 1, -2);
     light(world, '#6f8cff', 1.5, 4, -3, -3);
     return {
-      update(t, live) {
+      update(t, live, phase) {
         layers.forEach(([g, d]) => { g.position.z = d * live.explode; });
-        assembly.rotation.set(tilt, turn + Math.sin(t * 0.35) * 0.22, 0);
+        const sway=Math.sin(t*.35)*.12;
+        assembly.rotation.set(tilt+.23*Math.sin(phase*Math.PI*2),turn+sway-.42*phase,0);
+        switch(name){
+          case 'grinder':
+          case 'bulb':
+          case 'keyswitch':
+            assembly.rotation.set(-1.14-phase*.32,.14+sway,name==='keyswitch'?-.42:.18);
+            layers[0][0].rotation.z=t*(name==='grinder'?1:.22)+phase*3;
+            break;
+          case 'wheel':
+            assembly.rotation.y=-.48-.72*phase;
+            layers.slice(0,4).forEach(([g])=>{g.rotation.z=t*.3+phase*4});
+            break;
+          case 'pen':
+            assembly.rotation.set(-.48+phase*.63,-1.25+sway,-.72);
+            layers[0][0].rotation.z=.3+phase*2;
+            break;
+          case 'headphones':
+            assembly.rotation.set(.12,-.74-phase*.5+sway,-.18);
+            break;
+          case 'drone':
+            assembly.rotation.set(-.64-.76*phase,sway,.52+t*.1+phase*1.3);
+            layers[0][0].children.forEach((o,i)=>{if(i%2===0)o.rotation.z=t*9+i});
+            break;
+          case 'speaker':
+            layers[1][0].position.z+=.08*Math.sin(t*10);
+            break;
+          case 'lens':
+            layers[1][0].rotation.z=phase*4;
+            layers[2][0].rotation.z=-phase*2;
+            break;
+          case 'phone':
+            assembly.rotation.z=.18-.38*phase;
+            break;
+        }
       },
     };
   };

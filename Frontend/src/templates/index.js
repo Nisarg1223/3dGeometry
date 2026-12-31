@@ -1,3 +1,4 @@
+import { upgradeExhibit } from './exhibits';
 import { heroes } from './heroes';
 import {kinetic} from './kinetic';
 import {launchPage} from './launch';
@@ -218,6 +219,7 @@ TEMPLATES.forEach((t,i)=>{if(t.category==="Product launch" || ["earbuds","dune"]
 
 TEMPLATES.push(...kinetic);
 for(const t of TEMPLATES){
+ if(['framed','media'].includes(t.layout)) upgradeExhibit(t);
  if(t.layout==='auth')Object.assign(t.text,{formUrl:'',forgotUrl:'',socialUrls:''});
  else {
   t.text.ctaUrl='';

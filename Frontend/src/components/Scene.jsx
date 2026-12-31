@@ -4,7 +4,7 @@ import { destination } from './links';
 import { useRef } from 'react';
 import AnimatedText, { Counter, RotatingWords } from './AnimatedText';
 import MotionHero from './MotionHero';
-import './media.css';
+import Exhibit from './Exhibit';
 import MediaStage from './MediaStage';
 
 import Stage from '../three/Stage';
@@ -53,23 +53,27 @@ export default function Scene({ template, values, onChange, onDragEnd, replay })
     onDragEnd();
   };
 
-  if (template.layout === 'hero')
+  const stage = (
+    <Stage progress={progress} id={template.id} values={values} buildKey={buildKeyFor(template, values)} />
+  );
+  if (['hero', 'media', 'framed'].includes(template.layout)) {
+    const Page = template.layout === 'hero' ? MotionHero : Exhibit;
     return (
-      <MotionHero
+      <Page
         root={scroll}
         template={template}
         v={values}
         replay={replay}
         drag={{ onPointerDown: start, onPointerMove: move, onPointerUp: stop, onPointerCancel: stop }}
       >
-        <Stage
-          progress={progress}
-          id={template.id}
-          values={values}
-          buildKey={buildKeyFor(template, values)}
-        />
-      </MotionHero>
+        {template.layout === 'media' ? (
+          <MediaStage design={template.id} values={values} progress={progress} />
+        ) : (
+          stage
+        )}
+      </Page>
     );
+  }
 
   return (
     <div ref={scroll} data-stage-scroll="sticky" tabIndex={0} aria-label={template.name}>
@@ -79,20 +83,9 @@ export default function Scene({ template, values, onChange, onDragEnd, replay })
           '--bg': values.background,
           '--frame': template.frame,
           '--accent': values.accent,
-          ...(template.layout === 'media' && { background: values.background, color: values.textColor }),
         }}
       >
-        {template.layout === 'media' ? (
-          <MediaStage design={template.id} values={values} />
-        ) : (
-          <Stage
-            progress={progress}
-            id={template.id}
-            values={values}
-            buildKey={buildKeyFor(template, values)}
-          />
-        )}
-        {template.layout === 'media' && values.note && <div className="note">{values.note}</div>}
+        {stage}
         <header className="tpl-head">
           <strong>{values.brand}</strong>
           <ResponsiveNav>
@@ -106,11 +99,6 @@ export default function Scene({ template, values, onChange, onDragEnd, replay })
               ),
             )}
           </ResponsiveNav>
-          {template.layout === 'media' && (
-            <div className="tpl-actions">
-              <a href={destination(values.ctaUrl) || 'mailto:'}>{values.button}</a>
-            </div>
-          )}
         </header>
         <div
           key={`${values.textMotion}-${values.textSpeed}-${values.textDelay}-${replay}`}
@@ -126,7 +114,6 @@ export default function Scene({ template, values, onChange, onDragEnd, replay })
             animationDuration: `${(['float', 'pulse'].includes(values.textMotion) ? 4 : 1.2) / values.textSpeed}s`,
           }}
         >
-          {template.layout === 'media' && values.badge && <span className="badge">{values.badge}</span>}
           {values.textMotion === 'counter' && <Counter speed={values.textSpeed} />}
           {values.textMotion === 'rotate' && (
             <RotatingWords words={values.loadingWords} speed={values.textSpeed} />

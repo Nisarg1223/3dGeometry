@@ -1,0 +1,636 @@
+@import './media.css';
+.ex {
+  container-type: size;
+  position: relative;
+  height: 100%;
+  overflow: auto;
+  isolation: isolate;
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    normal 16px/1.48 Arial,
+    sans-serif;
+  --face: 'space-grotesk', sans-serif;
+  --size: 7.6cqw;
+  --radius: 40px;
+  --wash: var(--accent);
+  --travel-y: 0;
+  overflow-wrap: anywhere;
+}
+.ex :is(a, button) {
+  display: inline-block;
+  cursor: pointer;
+  text-decoration: none;
+  font: inherit;
+  text-align: inherit;
+  color: inherit;
+  padding: 0;
+  border: none;
+  background: none;
+  border-radius: 0;
+}
+.ex :is(a, button):hover {
+  text-decoration: underline;
+  text-underline-offset: 0.32em;
+}
+.ex :is(h1, h2, p) {
+  margin: 0;
+}
+.ex header,
+.ex nav,
+.ex footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3cqw;
+}
+.ex header {
+  position: absolute;
+  top: 0;
+  left: 5%;
+  width: 90%;
+  padding: clamp(14px, 2.4cqw, 40px) 0;
+  font-size: clamp(13px, 1.25cqw, 23px);
+  z-index: 4;
+}
+.ex strong {
+  font: normal max(21px, 2.4cqw)/1 var(--face);
+  letter-spacing: -0.045em;
+}
+.ex footer {
+  position: relative;
+  z-index: 1;
+  padding: 5cqw 5cqw max(6cqw, 54px);
+  background: var(--ink);
+  color: var(--paper);
+  flex-wrap: wrap;
+  font-size: max(14px, 1.3cqw);
+}
+.ex footer a {
+  border-bottom: 1px solid;
+}
+.ex-track {
+  position: relative;
+}
+.ex-pin {
+  position: sticky;
+  top: 0;
+  height: 100cqh;
+  margin-bottom: -100cqh;
+  overflow: clip;
+  background: radial-gradient(
+    ellipse at 70% 52%,
+    color-mix(in srgb, var(--wash) 16%, var(--paper)),
+    transparent 70%
+  );
+}
+.ex-object {
+  position: absolute;
+  right: 0;
+  top: 6%;
+  width: 56%;
+  height: 91%;
+  mask-image: radial-gradient(ellipse closest-side, #000 75%, transparent 101%);
+}
+.ex-object canvas {
+  display: block;
+}
+.ex-first,
+.ex-step {
+  min-height: 100cqh;
+  display: flex;
+  position: relative;
+  align-items: center;
+  padding: 10cqw 5cqw 6cqw;
+  pointer-events: none;
+}
+.ex-first :is(header, .ex-copy, .media),
+.ex-step > div {
+  pointer-events: auto;
+}
+.ex-copy,
+.ex-step > div {
+  width: 47%;
+  position: relative;
+}
+.ex-copy {
+  cursor: grab;
+  touch-action: pan-y;
+}
+.ex small {
+  display: block;
+  font:
+    500 clamp(11px, 1.02cqw, 18px)/1.5 'jetbrains-mono',
+    monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+.ex :is(h1, h2) {
+  font: normal var(--size)/0.99 var(--face);
+  letter-spacing: -0.055em;
+  text-wrap: balance;
+  margin: 2cqw 0;
+}
+.ex h1 {
+  animation: ex-rise 0.85s cubic-bezier(0.15, 0.7, 0.16, 1) both;
+}
+.ex p {
+  font-size: clamp(16px, 1.55cqw, 27px);
+  max-width: 38ch;
+  text-wrap: pretty;
+}
+.ex-copy p {
+  animation: ex-rise 0.9s 0.15s both;
+}
+.ex .ex-go,
+.ex-step button {
+  margin-top: max(22px, 2.5cqw);
+  font:
+    bold clamp(14px, 1.2cqw, 20px)/1.35 Arial,
+    sans-serif;
+}
+.ex .ex-go {
+  padding: 1em 1.6em;
+  background: var(--ink);
+  color: var(--paper);
+  border-radius: var(--radius);
+  animation: ex-rise 0.8s 0.25s backwards;
+  transition: transform 0.22s;
+}
+.ex .ex-go:hover {
+  transform: translateY(-4px);
+  text-decoration: none;
+}
+.ex-step {
+  min-height: 84cqh;
+  padding-block: 7cqw;
+}
+.ex h2 {
+  font-size: 5.8cqw;
+}
+.ex-step small:after {
+  content: '';
+  display: inline-block;
+  height: 1px;
+  width: 15cqw;
+  background: currentColor;
+  vertical-align: middle;
+  margin-left: 1.5em;
+  transform-origin: left;
+}
+.ex-step button {
+  border-bottom: 1px solid;
+  padding-bottom: 0.4em;
+}
+.ex-watch,
+.ex-grinder {
+  --face: 'dm-serif-display', serif;
+  --size: 7cqw;
+}
+.ex-watch header,
+.ex-pen header,
+.ex-columns header {
+  border-bottom: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+}
+.ex-watch :is(small, strong),
+.ex-grinder small {
+  color: var(--accent);
+}
+.ex-watch .ex-go,
+.ex-pen .ex-go,
+.ex-fan .ex-go {
+  border-bottom: 1px solid;
+  border-radius: 0;
+  padding: 0.45em 0;
+  background: none;
+  color: inherit;
+}
+.ex-lens {
+  --size: 10cqw;
+  --face: 'barlow-condensed', sans-serif;
+  --radius: 3px;
+}
+.ex-lens .ex-object:before,
+.ex-drone .ex-object:before {
+  content: '';
+  position: absolute;
+  inset: 15%;
+  border: 1px dashed currentColor;
+  border-radius: 50%;
+  opacity: 0.35;
+  z-index: 1;
+  pointer-events: none;
+  rotate: calc(var(--travel-y) * 130deg);
+}
+.ex-lens small,
+.ex-drone small {
+  border-left: 5px solid var(--accent);
+  padding-left: 1em;
+}
+.ex-headphones {
+  --face: 'manrope', Arial;
+  --size: 7.4cqw;
+}
+.ex-headphones .ex-object,
+.ex-pen .ex-object,
+.ex-keyswitch .ex-object,
+.ex-drone .ex-object {
+  left: 0;
+}
+:is(.ex-headphones, .ex-pen, .ex-keyswitch, .ex-drone) :is(.ex-copy, .ex-step > div) {
+  margin-left: auto;
+}
+.ex-headphones .ex-copy {
+  width: 44%;
+}
+.ex-phone {
+  --size: 7.2cqw;
+  --face: 'archivo-black', sans-serif;
+}
+.ex-phone .ex-pin {
+  background: linear-gradient(145deg, var(--paper) 40%, color-mix(in srgb, var(--paper), white 60%));
+}
+.ex-phone .ex-object {
+  transform: rotate(-10deg);
+}
+.ex-speaker {
+  --face: anton, sans-serif;
+  --size: 12cqw;
+  --radius: 0;
+}
+.ex-speaker .ex-pin {
+  background: repeating-radial-gradient(
+    circle at 72% 50%,
+    transparent 0 3cqw,
+    color-mix(in srgb, var(--accent) 24%, transparent) 3cqw 3.09cqw
+  );
+}
+.ex-speaker .ex-go,
+.ex-lens .ex-go,
+.ex-bulb .ex-go,
+.ex-orbit .ex-go,
+.ex-arc .ex-go {
+  background: var(--accent);
+  color: var(--paper);
+}
+.ex-pen {
+  --face: 'cormorant-garamond', serif;
+  --size: 8.4cqw;
+}
+.ex-pen .ex-copy {
+  font-family: Georgia, serif;
+}
+.ex-pen .ex-pin {
+  background: repeating-linear-gradient(0deg, transparent 0 40px, #90672c18 40px 41px);
+}
+.ex-keyswitch {
+  --face: 'unbounded', sans-serif;
+  --size: 8cqw;
+  --radius: 12px;
+}
+.ex-keyswitch .ex-go {
+  box-shadow: 0 5px var(--accent);
+}
+.ex-keyswitch h1 {
+  animation-name: ex-click;
+}
+.ex-grinder .ex-copy {
+  padding: 3cqw;
+  border: 1px solid var(--accent);
+  width: 43%;
+  text-align: center;
+}
+.ex-grinder header {
+  font-family: Georgia, serif;
+}
+.ex-grinder .ex-go {
+  background: var(--accent);
+  color: var(--paper);
+}
+.ex-bulb {
+  --face: 'playfair-display', serif;
+  --size: 7.8cqw;
+}
+.ex-bulb .ex-pin {
+  background: radial-gradient(circle at 72% 42%, #ffbd624a, transparent 35%);
+}
+.ex-bulb h1 {
+  animation-name: ex-light;
+}
+.ex-wheel {
+  --face: anton, sans-serif;
+  --size: 11.5cqw;
+  --radius: 0;
+}
+.ex-wheel h1,
+.ex-speaker h1,
+.ex-wall h1 {
+  text-transform: uppercase;
+  letter-spacing: -0.02em;
+}
+.ex-wheel h1 {
+  transform: skewX(-9deg);
+  animation-name: ex-slide;
+}
+.ex-wheel .ex-pin {
+  background: linear-gradient(120deg, transparent 56%, #0001 56% 61%, transparent 61% 62%, #0002 62%);
+}
+.ex-drone {
+  --face: 'jetbrains-mono', monospace;
+  --size: 7cqw;
+  --radius: 0;
+}
+.ex-drone .ex-pin {
+  background-image:
+    linear-gradient(#1232 1px, transparent 1px), linear-gradient(90deg, #1232 1px, transparent 1px);
+  background-size: 6cqw 6cqw;
+}
+.ex-drone .ex-object:before {
+  border-radius: 0;
+  rotate: none;
+  inset: 20%;
+}
+.ex-creator .ex-first {
+  overflow: clip;
+  align-items: flex-start;
+  justify-content: center;
+  min-height: max(100cqh, 67cqw);
+  padding: 9cqw 5cqw 29cqw;
+}
+.ex-creator .ex-copy {
+  width: 100%;
+  text-align: center;
+  pointer-events: none;
+}
+.ex-creator .ex-copy > * {
+  pointer-events: auto;
+}
+.ex-creator .ex-copy p {
+  margin: auto;
+  max-width: 48ch;
+}
+.ex-creator h1 {
+  margin: 1.5cqw auto;
+}
+.ex-creator .ex-go {
+  margin-top: 1.45em;
+}
+.ex-arc {
+  --face: 'unbounded', sans-serif;
+  --size: 6.4cqw;
+}
+.ex-arc h1 {
+  animation-name: ex-slide;
+}
+.ex-fan {
+  --face: 'dm-serif-display', serif;
+  --size: 8cqw;
+}
+.ex-fan .media-card {
+  scale: calc(1 + var(--travel-y) * 0.6);
+}
+.ex-fan header {
+  color: var(--accent);
+}
+.ex-columns {
+  --face: 'archivo-black', sans-serif;
+}
+.ex-columns .ex-first {
+  align-items: center;
+  justify-content: flex-start;
+  padding-block: 12cqw;
+}
+.ex-columns .ex-copy {
+  width: 45%;
+  text-align: left;
+}
+.ex-columns .ex-go {
+  border-radius: 0;
+  background: var(--accent);
+  color: var(--paper);
+}
+.ex-columns header {
+  background: var(--paper);
+  width: 100%;
+  left: 0;
+  padding-inline: 5cqw;
+}
+.ex-orbit {
+  --face: 'syne', sans-serif;
+  --size: 5.3cqw;
+}
+.ex-orbit h1 {
+  max-width: 16ch;
+}
+.ex-wall {
+  --face: anton, sans-serif;
+  --size: 14cqw;
+  --radius: 0;
+}
+.ex-wall .ex-first {
+  align-items: center;
+  padding: 9cqw 5cqw;
+}
+.ex-wall .ex-go {
+  background: var(--accent);
+  color: var(--paper);
+}
+.ex-wall .ex-copy {
+  width: fit-content;
+  text-shadow: 0 2px 10px black;
+}
+.ex-work {
+  position: relative;
+  min-height: 85cqh;
+  display: grid;
+  grid-template-columns: 38% 1fr;
+  align-items: center;
+  gap: 8%;
+  padding: 7cqw;
+  background: var(--ink);
+  color: var(--paper);
+}
+.ex-work button {
+  padding: 0.6em 0;
+  width: 100%;
+  border-bottom: 1px solid;
+  display: flex;
+  gap: 1em;
+  align-items: center;
+  font: normal max(20px, 2.8cqw) var(--face);
+}
+.ex-work button span {
+  margin-left: auto;
+}
+.ex-work p {
+  margin-top: 2em;
+  animation: ex-rise 0.55s both;
+}
+.ex-print {
+  aspect-ratio: 3/4;
+  overflow: hidden;
+  animation: ex-print 0.65s both;
+}
+.ex-orbit .ex-print {
+  border-radius: 50%;
+  aspect-ratio: 1;
+}
+.ex-fan .ex-print {
+  border: 1cqw solid white;
+  border-bottom-width: 4cqw;
+  rotate: -6deg;
+}
+.ex-wall .ex-print {
+  aspect-ratio: 1.25;
+}
+.ex-creator footer {
+  background: var(--paper);
+  color: var(--ink);
+}
+@keyframes ex-rise {
+  from {
+    opacity: 0;
+    translate: 0 32px;
+  }
+}
+@keyframes ex-slide {
+  from {
+    opacity: 0;
+    translate: -20% 0;
+  }
+}
+@keyframes ex-light {
+  from {
+    opacity: 0;
+    filter: blur(16px);
+  }
+}
+@keyframes ex-click {
+  from {
+    opacity: 0;
+    scale: 0.7;
+  }
+  65% {
+    scale: 1.06;
+  }
+}
+@keyframes ex-print {
+  from {
+    opacity: 0.2;
+    transform: rotate(4deg) scale(0.88);
+  }
+}
+@supports (animation-timeline: view()) {
+  .ex-step > div,
+  .ex-work > div:last-child {
+    animation: ex-rise linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 80%;
+  }
+}
+@container (max-width:680px) {
+  .ex header {
+    padding-block: 12px;
+  }
+  .ex-product .ex-first,
+  .ex-step {
+    min-height: 100cqh;
+    align-items: end;
+    padding: 48cqh 6cqw 8cqw;
+  }
+  .ex-product .ex-object {
+    left: 0;
+    right: auto;
+    top: 7cqh;
+    width: 100%;
+    height: 40cqh;
+  }
+  .ex-product .ex-copy,
+  .ex-step > div {
+    width: 100%;
+    text-align: left;
+    margin: auto 0;
+  }
+  .ex :is(h1, h2) {
+    font-size: 11.6cqw;
+    margin: 4cqw 0;
+  }
+  .ex :is(h2) {
+    font-size: 9cqw;
+  }
+  .ex-wheel h1,
+  .ex-speaker h1,
+  .ex-lens h1 {
+    font-size: 15cqw;
+  }
+  .ex-creator .ex-first {
+    padding: 12cqh 6cqw 44cqh;
+    min-height: 100cqh;
+  }
+  .ex-creator h1 {
+    font-size: 10cqw;
+  }
+  .ex-creator .ex-copy {
+    width: 100%;
+    text-align: center;
+  }
+  .ex-arc h1,
+  .ex-orbit h1 {
+    font-size: 8cqw;
+  }
+  .ex-fan h1 {
+    font-size: 12cqw;
+  }
+  .ex-wall .ex-first {
+    padding: 18cqh 5cqw;
+  }
+  .ex-wall h1 {
+    font-size: 21cqw;
+  }
+  .ex-work {
+    display: flex;
+    flex-direction: column;
+    padding: 12cqw 6cqw;
+    gap: 9cqw;
+  }
+  .ex-work > div:last-child {
+    width: 100%;
+  }
+  .ex-print {
+    width: 55%;
+  }
+  .ex footer {
+    gap: 18px;
+  }
+  .ex footer strong {
+    width: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ex * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+.ex-pen .ex-object {
+  transform: rotate(-34deg) scale(0.91);
+}
+.ex-step > div {
+  padding: 1em 0;
+}
+@container (max-width:680px) {
+  .ex-product .ex-step > div {
+    background: linear-gradient(90deg, var(--paper), color-mix(in srgb, var(--paper) 90%, transparent));
+    padding: 1em;
+  }
+  .ex-creator:is(.ex-arc, .ex-fan) .ex-first {
+    padding-top: 16cqh;
+  }
+  .ex-columns .ex-first {
+    padding-top: 9cqh;
+    padding-bottom: 55cqh;
+  }
+  .ex-columns .media {
+    top: 57%;
+  }
+}

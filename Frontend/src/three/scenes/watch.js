@@ -65,9 +65,9 @@ export default function watch({ root, world, v }) {
   light(world, v.accent, 3, -5, 2, -3);
 
   return {
-    update(t) {
-      assembly.children.forEach((g) => { g.position.z = g.userData.offset * v.explode; });
-      assembly.rotation.y = 0.75 + Math.sin(t * 0.3) * 0.25;
+    update(t,live,phase) {
+      assembly.children.forEach((g) => { g.position.z = g.userData.offset * live.explode; });
+      assembly.rotation.y = 0.42 + phase * .78 + Math.sin(t * 0.3) * 0.15;
       hands.forEach((h, i) => { h.rotation.z = -[t / 40, t / 6, t * 1.5][i] - [-1, 1.1, 2.6][i]; });
       gears.forEach((g, i) => { g.rotation.z = t * (i % 2 ? -0.8 : 1); });
     },
