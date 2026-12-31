@@ -27,3 +27,15 @@
   }
   .canvas[data-protected] > * { display: none !important; }
 }
+
+/* Leave text selection, editor controls and custom pointer gestures intact. */
+#root :is(img, video, canvas, .shot, .canvas) {
+  -webkit-touch-callout: none;
+  -webkit-user-drag: none;
+}
+#root :is(img, video, canvas) {
+  user-select: none;
+}
+#root :is(input, textarea, [contenteditable]) {
+  -webkit-touch-callout: default;
+}

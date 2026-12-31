@@ -65,7 +65,7 @@ function Card({ template: t }) {
             <Preview mini template={t} values={defaultsFor(t)} />
           </div>
         ) : (
-          <img src={`/previews/${t.id}.jpg`} alt="" loading="lazy" />
+          <img draggable="false" src={`/previews/${t.id}.jpg`} alt="" loading="lazy" />
         )}
         <span>Open and edit</span>
       </a>
