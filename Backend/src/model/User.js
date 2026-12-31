@@ -70,3 +70,13 @@ exports.recordOrder = (payment, session, product) =>
     [payment, session, product],
   );
 exports.revoke = (payment) => query('INSERT OR IGNORE INTO tilzo_reversals(payment) VALUES(?)', [payment]);
+
+// Only the insert that wins the unique email constraint may issue a session.
+// The digest and expiry are checked again at insertion to cover concurrent resends.
+exports.activate = (digest) =>
+  first(
+    `INSERT INTO tilzo_users (_id,name,email,passwordHash,createdAt)
+     SELECT ?,name,email,passwordHash,? FROM tilzo_pending_accounts
+     WHERE digest=? AND expiresAt>? ON CONFLICT(email) DO NOTHING RETURNING *`,
+    [randomUUID(), new Date().toISOString(), digest, Date.now()],
+  );

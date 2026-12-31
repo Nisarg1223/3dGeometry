@@ -8,7 +8,14 @@ const {
   duplicatePreset,
   deletePreset,
 } = require('../controller/componentController');
-const { register, login, getMe, toggleFavoriteComponent } = require('../controller/authController');
+const {
+  register,
+  verifyEmail,
+  resend,
+  login,
+  getMe,
+  toggleFavoriteComponent,
+} = require('../controller/authController');
 const { getBillingStatus, createCheckoutSession } = require('../controller/billingController');
 const { requireAuth, optionalAuth } = require('../middleware/authMiddleware');
 
@@ -23,6 +30,8 @@ router.get('/exports/:id/:format', optionalAuth, require('../controller/exports'
 // Authentication
 router.post('/auth/google/exchange', require('../controller/googleHandoff').exchange);
 router.post('/auth/register', register);
+router.post('/auth/resend', resend);
+router.post('/auth/verify-email', verifyEmail);
 router.post('/auth/login', login);
 router.get('/auth/me', requireAuth, getMe);
 router.post('/auth/favorites/:slug', requireAuth, toggleFavoriteComponent);

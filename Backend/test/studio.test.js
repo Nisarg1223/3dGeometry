@@ -5,7 +5,11 @@ const fs = require('node:fs');
 const path = require('node:path');
 const app = require('../src/app');
 const { getEffectiveTier } = require('../src/middleware/authMiddleware');
-let server, url, token, user;
+let server, url, token, user, inbox;
+async function signup(credentials) {
+  const { browser } = await (await call('/auth/register', credentials)).json();
+  return (await call('/auth/verify-email', { browser, ticket: inbox.at(-1).ticket })).json();
+}
 async function call(path, payload, auth = token) {
   return fetch(url + path, {
     method: payload ? 'POST' : 'GET',
@@ -15,12 +19,11 @@ async function call(path, payload, auth = token) {
 }
 before(async (t) => {
   const { sql } = await require('../fixtures/d1')(t);
+  inbox = require('../fixtures/inbox')(t);
   server = app.listen(0, '127.0.0.1');
   await once(server, 'listening');
   url = 'http://127.0.0.1:' + server.address().port + '/api';
-  const account = await (
-    await call('/auth/register', { name: 'Test', email: 'test@example.org', password: 'local-test-123' })
-  ).json();
+  const account = await signup({ name: 'Test', email: 'test@example.org', password: 'local-test-123' });
   token = account.token;
   user = {
     set subscription(value) {
@@ -67,9 +70,7 @@ test('version ownership, limit and deletion', async () => {
   const { items } = await (await call('/presets?slug=can')).json();
   assert.equal(items.length, 5);
   assert.equal((await call('/presets/' + items[0]._id + '/duplicate', {})).status, 403);
-  const other = await (
-    await call('/auth/register', { name: 'Second', email: 'other@example.org', password: 'local-test-123' })
-  ).json();
+  const other = await signup({ name: 'Second', email: 'other@example.org', password: 'local-test-123' });
   assert.equal((await (await call('/presets', null, other.token)).json()).items.length, 0);
   const dropped = await fetch(url + '/presets/' + items[0]._id, {
     method: 'DELETE',

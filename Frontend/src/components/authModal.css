@@ -1,0 +1,118 @@
+.account-dialog {
+  margin: auto;
+  width: min(416px, 92vw);
+  max-height: 90dvh;
+  overflow: auto;
+  padding: 30px;
+  border-radius: 20px;
+  border: 1px solid #38453f;
+  background: #101715;
+  color: #f5f9f6;
+  font:
+    14px/1.5 Inter,
+    Arial,
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+.account-dialog::backdrop {
+  background: #030807c9;
+  backdrop-filter: blur(9px);
+}
+.account-dialog h2 {
+  font-size: 24px;
+  letter-spacing: -0.04em;
+  margin: 4px 24px 22px 0;
+}
+.account-dialog .account-close {
+  position: absolute;
+  right: 16px;
+  top: 18px;
+  background: none;
+  border: none;
+  padding: 6px;
+  color: #bdc8c1;
+}
+.account-dialog p {
+  margin: 14px 0;
+  color: #bccac3;
+}
+.account-dialog strong {
+  color: white;
+}
+.account-dialog form,
+.account-dialog label {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.account-dialog label {
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.account-dialog input {
+  width: 100%;
+  min-width: 0;
+  background: #090e0d;
+  border: 1px solid #36423d;
+  border-radius: 10px;
+  padding: 12px;
+  color: white;
+  font:
+    16px Arial,
+    sans-serif;
+}
+.account-dialog :focus-visible {
+  outline: 2px solid #a9f6cf;
+  outline-offset: 2px;
+}
+.account-dialog .google-button,
+.account-dialog .account-submit {
+  width: 100%;
+  justify-content: center;
+  border-radius: 11px;
+  min-height: 45px;
+}
+.account-dialog .account-submit {
+  background: #a9f6cf;
+  color: #072b20;
+  font-weight: 700;
+  border: none;
+  margin-top: 5px;
+}
+.account-dialog [role='alert'] {
+  color: #ffa9a9;
+}
+.account-dialog button:disabled {
+  opacity: 0.64;
+  cursor: wait;
+}
+.account-divider,
+.account-links {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  margin-top: 20px;
+  color: #b7c5be;
+  font-size: 13px;
+  flex-wrap: wrap;
+}
+.account-divider {
+  margin: 18px 0;
+}
+.account-divider:before,
+.account-divider:after {
+  content: '';
+  background: #33403a;
+  flex: 1;
+  height: 1px;
+}
+.account-links button {
+  border: none;
+  background: none;
+  color: #a9f6cf;
+  padding: 3px;
+  font: inherit;
+  font-weight: bold;
+}

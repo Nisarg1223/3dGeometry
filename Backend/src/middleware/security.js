@@ -24,7 +24,10 @@ module.exports = function security(app) {
     });
     next();
   });
-  app.use(['/api/auth/login', '/api/auth/register'], limit(20, 15 * 60000));
+  app.use(
+    ['/api/auth/login', '/api/auth/register', '/api/auth/resend', '/api/auth/verify-email'],
+    limit(20, 15 * 60000),
+  );
   app.use(['/auth/google', '/api/auth/google/exchange'], limit(60, 5 * 60000));
   app.use(['/api/store', '/api/events', '/api/review'], limit(90, 60000));
   app.use('/api/exports', limit(30, 60000));

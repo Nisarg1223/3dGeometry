@@ -148,3 +148,32 @@ export function record(id,action){
  if(navigator.doNotTrack==='1'||navigator.globalPrivacyControl)return;
  fetch(API_BASE+'/events',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,action}),credentials:'omit',referrerPolicy:'no-referrer',keepalive:true}).catch(()=>{});
 }
+
+const signupKey='tilzo-email-signup';
+export function rememberSignup({browser,email}) {
+  localStorage.setItem(signupKey,JSON.stringify({browser,email,template:location.hash,resendAt:Date.now()+60000,expires:Date.now()+1800000}));
+}
+export function pendingSignup(){
+  try{
+    const pending=JSON.parse(localStorage.getItem(signupKey));
+    if(pending?.expires>Date.now())return pending;
+    localStorage.removeItem(signupKey);
+  }catch { /* Private browsing can block storage. */ }
+  return null;
+}
+export const resendEmail=browser=>apiRequest('/auth/resend',{method:'POST',body:JSON.stringify({browser})});
+
+export async function verifyEmail(ticket,password){
+  const pending=pendingSignup();
+  const result=await apiRequest('/auth/verify-email',{
+    method:'POST',body:JSON.stringify({ticket,browser:pending?.browser,password}),signal:AbortSignal.timeout(15000)
+  });
+  if(!result.token||!result.user) throw new Error('Could not sign in. Try signing in with your password.');
+  localStorage.setItem('geokit_token',result.token);
+  if(pending?.email===result.user.email){
+    localStorage.removeItem(signupKey);
+    if(/^#[a-zA-Z0-9_-]+$/.test(pending.template))
+      history.replaceState(null,'',location.pathname+pending.template);
+  }
+  return result.user;
+}

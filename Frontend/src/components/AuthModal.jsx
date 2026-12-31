@@ -1,214 +1,222 @@
-import React, { useState } from 'react';
-import { X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { MailCheck, X } from 'lucide-react';
 import GoogleButton from './GoogleButton';
-import { loginUser, registerUser } from '../api/client';
+import {
+  loginUser,
+  registerUser,
+  pendingSignup,
+  rememberSignup,
+  resendEmail,
+  verifyEmail,
+} from '../api/client';
+import './authModal.css';
 
-export default function AuthModal({ onClose, onSuccess, onGoogle, googleBusy, error, setError }) {
-  const [mode, setMode] = useState('login');
+export default function AuthModal({
+  ticket,
+  onVerified,
+  onClose,
+  onSuccess,
+  onGoogle,
+  googleBusy,
+  error,
+  setError,
+}) {
+  const dialog = useRef(null);
+  const [pending, setPending] = useState(pendingSignup);
+  const [mode, setMode] = useState(ticket ? 'confirm' : pending && !error ? 'inbox' : 'login');
   const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(pending?.email || '');
   const [password, setPassword] = useState('');
-  const [emailBusy, setLoading] = useState(false);
-  const loading = emailBusy || googleBusy;
-
-  const authenticate = async () => {
+  const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [seconds, setSeconds] = useState(() =>
+    Math.max(0, Math.ceil(((pending?.resendAt || 0) - Date.now()) / 1000)),
+  );
+  const loading = busy || googleBusy;
+  useEffect(() => {
+    const node = dialog.current;
+    node.showModal();
+    return () => node.close();
+  }, []);
+  useEffect(() => {
+    if (!seconds) return;
+    const timer = setTimeout(() => setSeconds(seconds - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [seconds]);
+  function switchTo(next) {
+    setPassword('');
     setError('');
-    setLoading(true);
+    setMode(next);
+    setSent(false);
+  }
+  async function submit(event) {
+    event.preventDefault();
+    if (loading) return;
+    setBusy(true);
+    setError('');
     try {
-      const res =
-        mode === 'register'
-          ? await registerUser({ name, email, password })
-          : await loginUser({ email, password });
-      localStorage.setItem('geokit_token', res.token);
-      setPassword('');
-      onSuccess(res.user);
+      if (mode === 'register' || mode === 'inbox') {
+        const result =
+          mode === 'register'
+            ? await registerUser({ name, email, password })
+            : await resendEmail(pending.browser);
+        if (!result.browser || !result.email)
+          throw new Error('Could not start verification. Please try again.');
+        rememberSignup(result);
+        setPending(result);
+        setEmail(result.email);
+        setPassword('');
+        setSent(mode === 'inbox');
+        setSeconds(60);
+        setMode('inbox');
+        return;
+      }
+      if (mode === 'confirm') {
+        const user = await verifyEmail(ticket, password);
+        onSuccess(user);
+        onVerified();
+      } else {
+        const result = await loginUser({ email, password });
+        if (!result.token) throw new Error('Sign-in failed.');
+        localStorage.setItem('geokit_token', result.token);
+        onSuccess(result.user);
+      }
       onClose();
     } catch (err) {
-      setError(err.message || 'Authentication failed');
+      setError(err.message || 'Please try again.');
+      if (mode === 'inbox' && [410, 503].includes(err.status)) setMode('register');
     } finally {
-      setLoading(false);
+      setBusy(false);
     }
-  };
-
+  }
+  const signup = mode === 'register',
+    inbox = mode === 'inbox',
+    confirm = mode === 'confirm';
   return (
-    <div
-      role="dialog" data-lenis-prevent
-      aria-modal="true"
-      aria-label="Tilzo Labs Account Authentication"
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 100,
-        background: 'rgba(9, 10, 12, 0.78)',
-        backdropFilter: 'blur(8px)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '20px',
+    <dialog
+      ref={dialog}
+      data-lenis-prevent
+      className="account-dialog"
+      aria-labelledby="account-title"
+      onCancel={(e) => {
+        e.preventDefault();
+        if (!loading) onClose();
       }}
     >
-      <div
-        style={{
-          width: '100%',
-          maxWidth: '410px',
-          maxHeight: '100%',
-          overflowY: 'auto',
-          background: '#15181D',
-          border: '1px solid #292E36',
-          borderRadius: '12px',
-          padding: '24px',
-        }}
-      >
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            marginBottom: '16px',
-          }}
-        >
-          <h2 style={{ fontSize: '18px', fontWeight: 700, color: '#F4F5F6' }}>
-            {mode === 'login' ? 'Sign in to Tilzo Labs' : 'Create a Tilzo Labs account'}
-          </h2>
-          <button
-            onClick={onClose}
-            disabled={loading}
-            aria-label="Close modal"
-            style={{ background: 'transparent', border: 'none', color: '#9299A5', cursor: 'pointer' }}
-          >
-            <X size={18} />
-          </button>
+      <button aria-label="Close modal" className="account-close" onClick={onClose} disabled={loading}>
+        <X size={20} />
+      </button>
+      {inbox && <MailCheck color="#a9f6cf" size={38} />}
+      <h2 id="account-title">
+        {inbox
+          ? 'Check your email'
+          : confirm
+            ? 'Finish signing in'
+            : signup
+              ? 'Create your account'
+              : 'Sign in to Tilzo Labs'}
+      </h2>
+      {inbox ? (
+        <div aria-live="polite">
+          <p>
+            {sent ? 'We sent a new link to' : 'We sent a verification link to'} <strong>{email}</strong>.
+          </p>
+          <p>
+            Click <strong>Verify email and sign in</strong> within 30 minutes. Open it in this browser to sign
+            in automatically.
+          </p>
+          <p>Can’t find it? Check your spam folder.</p>
         </div>
-
-        <GoogleButton loading={loading} onClick={onGoogle} />
-        <div style={{ textAlign: 'center', color: '#a5acb7', margin: '14px 0', fontSize: 12 }}>
-          or use your email
-        </div>
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            authenticate();
-          }}
-          style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}
-        >
-          {mode === 'register' && (
+      ) : confirm ? (
+        <p>
+          You opened the link in a different browser. Enter the password you chose when creating your account.
+        </p>
+      ) : (
+        <>
+          <GoogleButton loading={loading} onClick={onGoogle} />
+          <div className="account-divider">or use your email</div>
+        </>
+      )}
+      <form onSubmit={submit}>
+        {signup && (
+          <label>
+            Full name
             <input
-              type="text"
               required
+              autoComplete="name"
+              maxLength={100}
               placeholder="Full name"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              style={{
-                padding: '10px 12px',
-                borderRadius: '8px',
-                background: '#101216',
-                border: '1px solid #292E36',
-                color: '#F4F5F6',
-                fontSize: '13px',
-              }}
             />
-          )}
-          <input
-            type="email"
-            required
-            placeholder="Email address"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            style={{
-              padding: '10px 12px',
-              borderRadius: '8px',
-              background: '#101216',
-              border: '1px solid #292E36',
-              color: '#F4F5F6',
-              fontSize: '13px',
-            }}
-          />
-          <input
-            type="password"
-            required
-            minLength={6}
-            placeholder="Password (min 6 characters)"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            style={{
-              padding: '10px 12px',
-              borderRadius: '8px',
-              background: '#101216',
-              border: '1px solid #292E36',
-              color: '#F4F5F6',
-              fontSize: '13px',
-            }}
-          />
-
-          {error && (
-            <div
-              role="alert"
-              style={{
-                fontSize: '12px',
-                color: '#FCA5A5',
-                background: 'rgba(239,68,68,0.1)',
-                padding: '8px 10px',
-                borderRadius: '6px',
-              }}
-            >
-              {error}
-            </div>
-          )}
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="btn-accent"
-            style={{ padding: '10px', borderRadius: '8px', fontSize: '13px', marginTop: '4px' }}
-          >
-            {loading ? 'Please wait...' : mode === 'login' ? 'Sign In' : 'Create Account'}
+          </label>
+        )}
+        {!inbox && !confirm && (
+          <label>
+            Email address
+            <input
+              type="email"
+              required
+              autoComplete="email"
+              maxLength={254}
+              placeholder="you@example.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </label>
+        )}
+        {!inbox && (
+          <label>
+            Password
+            <input
+              type="password"
+              required
+              autoComplete={signup ? 'new-password' : 'current-password'}
+              minLength={signup ? 8 : 6}
+              maxLength={256}
+              placeholder={signup ? 'At least 8 characters' : 'Password'}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+          </label>
+        )}
+        {error && <div role="alert">{error}</div>}
+        <button type="submit" disabled={loading || (inbox && seconds > 0)} className="account-submit">
+          {loading
+            ? 'Please wait…'
+            : inbox
+              ? seconds
+                ? 'Resend email in ' + seconds + 's'
+                : 'Resend email'
+              : signup
+                ? 'Create account'
+                : confirm
+                  ? 'Verify email and sign in'
+                  : 'Sign in'}
+        </button>
+      </form>
+      <div className="account-links">
+        {inbox && (
+          <button disabled={loading} onClick={() => switchTo('register')}>
+            Change email
           </button>
-        </form>
-
-        <div style={{ marginTop: '14px', textAlign: 'center', fontSize: '12px', color: '#9299A5' }}>
-          {mode === 'login' ? (
-            <>
-              New to Tilzo Labs?{' '}
-              <button
-                disabled={loading}
-                onClick={() => {
-                  setMode('register');
-                  setError('');
-                }}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: '#C5F36A',
-                  cursor: 'pointer',
-                  fontWeight: 600,
-                }}
-              >
-                Create account
-              </button>
-            </>
-          ) : (
-            <>
-              Already have an account?{' '}
-              <button
-                disabled={loading}
-                onClick={() => {
-                  setMode('login');
-                  setError('');
-                }}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: '#C5F36A',
-                  cursor: 'pointer',
-                  fontWeight: 600,
-                }}
-              >
-                Sign in
-              </button>
-            </>
-          )}
-        </div>
+        )}
+        {mode === 'login' ? (
+          <>
+            New to Tilzo Labs?{' '}
+            <button disabled={loading} onClick={() => switchTo('register')}>
+              Create account
+            </button>
+          </>
+        ) : (
+          <>
+            {signup && 'Already have an account? '}
+            <button disabled={loading} onClick={() => switchTo('login')}>
+              Sign in
+            </button>
+          </>
+        )}
       </div>
-    </div>
+    </dialog>
   );
 }

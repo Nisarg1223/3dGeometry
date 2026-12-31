@@ -22,13 +22,15 @@ if (billing) {
 }
 const fromHash = () => TEMPLATES.find((t) => `#${t.id}` === window.location.hash);
 
-export default function App({ googleError = '' }) {
+export default function App({ initialError = '', verificationTicket = '', verified = false }) {
   const studio = useRef(null);
   const [template, setTemplate] = useState(fromHash);
   const [user, setUser] = useState(null);
   const [token, setToken] = useState(() => localStorage.getItem('geokit_token'));
-  const [authOpen, setAuthOpen] = useState(Boolean(googleError));
-  const [authError, setAuthError] = useState(googleError);
+  const [authOpen, setAuthOpen] = useState(Boolean(initialError || verificationTicket));
+  const [authError, setAuthError] = useState(initialError);
+  const [ticket,setTicket]=useState(verificationTicket);
+  const [notice,setNotice]=useState(verified);
   const [googleBusy, setGoogleBusy] = useState(false);
   const [query, setQuery] = useState('');
 
@@ -40,6 +42,7 @@ export default function App({ googleError = '' }) {
     window.addEventListener('hashchange', onHash);
     const syncTab = (event) => {
       if (event.key !== null && event.key !== 'geokit_token') return;
+      if(event.newValue){setAuthOpen(false);setAuthError('');setTicket('');}
       setUser(null);
       setToken(localStorage.getItem('geokit_token'));
     };
@@ -120,6 +123,7 @@ export default function App({ googleError = '' }) {
   };
 
   const signOut = () => {
+    setNotice(false);
     localStorage.removeItem('geokit_token');
     setToken(null);
     setUser(null);
@@ -174,9 +178,13 @@ export default function App({ googleError = '' }) {
       ) : (
         <Gallery query={query} user={user} />
       )}
+      {notice && <div className="checkout-message" role="status">Email verified. You’re signed in to Tilzo Labs. <button onClick={()=>setNotice(false)}>Dismiss</button></div>}
       {authOpen && (
         <AuthModal
+          ticket={ticket}
+          onVerified={()=>{setNotice(true);setTemplate(fromHash());}}
           onClose={() => {
+            setTicket('');
             setAuthOpen(false);
             setAuthError('');
           }}

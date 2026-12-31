@@ -42,29 +42,129 @@ function sanitizeUser(u) {
   };
 }
 
-async function register(req, res) {
-  try {
-    const { name, email, password } = req.body;
-    if (
-      typeof name !== 'string' ||
-      !name.trim() ||
-      typeof email !== 'string' ||
-      !email.trim() ||
-      typeof password !== 'string' ||
-      password.length < 6
-    ) {
-      return res.status(400).json({ error: 'Name, valid email, and password (min 6 chars) are required.' });
-    }
-    const cleanEmail = email.trim().toLowerCase();
-    const passwordHash = hashPassword(password);
+const mail = require('../verificationMail');
+const { query } = require('../bd_config/db');
+const digest = (value) => crypto.createHash('sha256').update(value).digest('base64url');
+const secret = () => crypto.randomBytes(32).toString('base64url');
+const valid = (value) => typeof value === 'string' && /^[A-Za-z0-9_-]{43}$/.test(value);
+const lifetime = 30 * 60000;
+const wait = 60000;
+const invalid = (res) =>
+  res
+    .status(410)
+    .json({ error: 'This link has expired or was already used. Sign in or create your account again.' });
+const unavailable = (res) =>
+  res.status(503).json({ error: 'We couldn’t send your verification email. Please try again later.' });
+const limited = (res) =>
+  res.status(429).json({ error: 'Please wait one minute before requesting another email.' });
 
-    const user = await User.create(name.trim(), cleanEmail, passwordHash);
-    return res.status(201).json({ token: signToken(user._id), user: sanitizeUser(user) });
-  } catch (err) {
-    if (err.code === 'CONFLICT')
-      return res.status(409).json({ error: 'An account with this email already exists.' });
-    throw err;
+async function deliver(res, email, ticket, browser) {
+  try {
+    await mail.send(email, ticket);
+  } catch {
+    await query('DELETE FROM tilzo_pending_accounts WHERE digest=?', [digest(ticket)]);
+    return unavailable(res);
   }
+  return res.status(202).json({ email, browser });
+}
+
+async function register(req, res) {
+  const { name, email, password } = req.body || {};
+  if (
+    typeof name !== 'string' ||
+    !name.trim() ||
+    name.length > 100 ||
+    typeof email !== 'string' ||
+    email.length > 254 ||
+    !/^([^\s@]+)@[^\s@]+\.[^\s@]+$/.test(email.trim()) ||
+    /[<>,;"]/.test(email) ||
+    typeof password !== 'string' ||
+    password.length < 8 ||
+    password.length > 256
+  )
+    return res
+      .status(400)
+      .json({ error: 'Enter your full name, a valid email and a password of 8–256 characters.' });
+  if (!mail.configured()) return unavailable(res);
+  const clean = email.trim().toLowerCase();
+  if (await User.findByEmail(clean))
+    return res
+      .status(409)
+      .json({ error: 'This email already has an account. Use your original sign-in method.' });
+  const now = Date.now(),
+    ticket = secret(),
+    browser = secret();
+  await query('DELETE FROM tilzo_pending_accounts WHERE expiresAt<=?', [now]);
+  const [created] = await query(
+    `INSERT INTO tilzo_pending_accounts(email,name,passwordHash,digest,browserDigest,sentAt,expiresAt)
+    VALUES(?,?,?,?,?,?,?) ON CONFLICT(email) DO UPDATE SET name=excluded.name,passwordHash=excluded.passwordHash,
+    digest=excluded.digest,browserDigest=excluded.browserDigest,sentAt=excluded.sentAt,expiresAt=excluded.expiresAt
+    WHERE sentAt<=? RETURNING email`,
+    [
+      clean,
+      name.trim(),
+      hashPassword(password),
+      digest(ticket),
+      digest(browser),
+      now,
+      now + lifetime,
+      now - wait,
+    ],
+  );
+  if (!created) return limited(res);
+  return deliver(res, clean, ticket, browser);
+}
+
+async function resend(req, res) {
+  if (!mail.configured()) return unavailable(res);
+  const browser = req.body?.browser;
+  if (!valid(browser)) return invalid(res);
+  const now = Date.now(),
+    ticket = secret();
+  const [pending] = await query(
+    'SELECT email,sentAt FROM tilzo_pending_accounts WHERE browserDigest=? AND expiresAt>?',
+    [digest(browser), now],
+  );
+  if (!pending) return invalid(res);
+  if (pending.sentAt > now - wait) return limited(res);
+  const [updated] = await query(
+    `UPDATE tilzo_pending_accounts SET digest=?,sentAt=?,expiresAt=?
+    WHERE browserDigest=? AND sentAt<=? AND expiresAt>? RETURNING email`,
+    [digest(ticket), now, now + lifetime, digest(browser), now - wait, now],
+  );
+  if (!updated) return limited(res);
+  return deliver(res, updated.email, ticket, browser);
+}
+
+async function verifyEmail(req, res) {
+  const { ticket, browser, password } = req.body || {};
+  if (!valid(ticket)) return invalid(res);
+  const key = digest(ticket);
+  const [pending] = await query(
+    'SELECT browserDigest,passwordHash FROM tilzo_pending_accounts WHERE digest=? AND expiresAt>?',
+    [key, Date.now()],
+  );
+  if (!pending) return invalid(res);
+  // Email scanners and other browsers don't hold the signup browser's secret.
+  if (!valid(browser) || digest(browser) !== pending.browserDigest) {
+    if (
+      typeof password !== 'string' ||
+      password.length > 256 ||
+      !verifyPassword(password, pending.passwordHash)
+    )
+      return res
+        .status(401)
+        .json({
+          code: 'PASSWORD_REQUIRED',
+          error: password
+            ? 'Incorrect password. Please try again.'
+            : 'Confirm the password you chose when signing up.',
+        });
+  }
+  const user = await User.activate(key);
+  if (!user) return invalid(res);
+  await query('DELETE FROM tilzo_pending_accounts WHERE digest=?', [key]);
+  return res.json({ token: signToken(user._id), user: sanitizeUser(user) });
 }
 
 async function login(req, res) {
@@ -75,7 +175,7 @@ async function login(req, res) {
   const cleanEmail = email.trim().toLowerCase();
 
   const user = await User.findByEmail(cleanEmail);
-  if (!user || !verifyPassword(password, user.passwordHash)) {
+  if (!user?.passwordHash || password.length > 256 || !verifyPassword(password, user.passwordHash)) {
     return res.status(401).json({ error: 'Invalid email or password.' });
   }
 
@@ -99,6 +199,8 @@ async function toggleFavoriteComponent(req, res) {
 
 module.exports = {
   register,
+  resend,
+  verifyEmail,
   login,
   getMe,
   toggleFavoriteComponent,

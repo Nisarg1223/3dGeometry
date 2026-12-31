@@ -20,6 +20,7 @@ test('local restarts reuse the signing key and production requires a configured 
 
 test('email sessions survive 24 hours and end at seven days without extending on use', async (t) => {
   const state = await require('../fixtures/d1')(t);
+  const inbox = require('../fixtures/inbox')(t);
   const server = app.listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => server.close());
@@ -37,7 +38,19 @@ test('email sessions survive 24 hours and end at seven days without extending on
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(credentials),
     });
-    const { token } = await res.json();
+    let result = await res.json();
+    if (route === 'register') {
+      assert.equal(res.status, 202);
+      assert.equal(result.token, undefined);
+      result = await (
+        await fetch(url + 'verify-email', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ browser: result.browser, ticket: inbox.at(-1).ticket }),
+        })
+      ).json();
+    }
+    const { token } = result;
     assert.ok(token);
     now += 25 * hour;
     const restored = await me(token);

@@ -50,6 +50,13 @@ Existing MongoDB accounts, paid entitlements, projects and presets are not impor
 
 Email and Google sessions expire seven days after sign-in. Reloading the site does not extend the deadline. Set the same stable `JWT_SECRET` on every server and across deployments. Changing this value invalidates issued sessions. Local development without a configured secret creates a private, Git-ignored `Backend/.env.session-key` file. Keep it out of deployments. D1 stores accounts across restarts.
 
+## Create an account with email
+
+1. Verify a sending domain in [Resend](https://resend.com/domains). Create a sending API key scoped to that domain. Keep click tracking disabled for verification emails.
+2. Configure the Express server with `RESEND_API_KEY`, `EMAIL_FROM` (for example `Tilzo Labs <accounts@your-domain.com>`) and `APP_URL` (the exact frontend origin, such as `http://localhost:5173` in development or your production HTTPS URL). Keep secrets out of Vite and Git. Use the D1 settings and session secret above.
+3. Restart the API to create `tilzo_pending_accounts` automatically. Deploy the updated frontend and backend together. Choose **Sign in → Create account** and enter a full name, email and password. Registration sends a link through Resend. Existing accounts and Google sign-in continue to work independently of email delivery.
+4. Open **Verify email and sign in** in the signup browser. A different browser requires the signup password. Each link expires after 30 minutes. A resend is available after one minute and replaces the old link. A pending signup cannot sign in or access account data. Only a successful verification creates a user and starts a seven-day session. Expired pending rows are cleared on subsequent registrations.
+
 ## Continue with Google
 
 1. Put private settings in `Backend/.env` (see `Backend/.env.example`). The API also reads a repository-root `.env`. Existing process variables take precedence. Set the three D1 settings above, and set a stable random `JWT_SECRET`.

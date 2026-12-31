@@ -66,3 +66,13 @@ CREATE TABLE IF NOT EXISTS tilzo_dodo_checkouts (
   productId TEXT NOT NULL,
   createdAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+CREATE TABLE IF NOT EXISTS tilzo_pending_accounts (
+  email TEXT PRIMARY KEY NOT NULL COLLATE NOCASE,
+  name TEXT NOT NULL,
+  passwordHash TEXT NOT NULL,
+  digest TEXT NOT NULL UNIQUE,
+  browserDigest TEXT NOT NULL UNIQUE,
+  sentAt INTEGER NOT NULL,
+  expiresAt INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS tilzo_pending_expiry ON tilzo_pending_accounts(expiresAt);
