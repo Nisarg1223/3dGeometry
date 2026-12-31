@@ -113,3 +113,33 @@ test('version ownership, limit and deletion', async () => {
   });
   assert.equal(dropped.status, 200);
 });
+
+test('verified customer feedback, counts and out-of-order payment reversal', async () => {
+  const User = require('../src/model/User');
+  const id = (await (await call('/auth/me')).json()).user.id;
+  const review = () =>
+    fetch(url + '/review', {
+      method: 'PUT',
+      headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ alias: 'Fixture', stars: 3, body: 'Test review only.' }),
+    });
+  const store = async () => (await call('/store')).json();
+  assert.equal((await review()).status, 403);
+  await User.claimCustomer(id, 'cus_test');
+  await User.recordOrder('pi_test', id, 'wrong', true);
+  assert.equal((await review()).status, 403);
+  await User.recordOrder('pi_test', id, 'cus_test', true);
+  await User.recordOrder('pi_test', id, 'cus_test', true);
+  assert.equal((await review()).status, 200);
+  assert.deepEqual((await store()).reviews, [{ alias: 'Fixture', stars: 3, body: 'Test review only.' }]);
+  if (fs.existsSync(path.join(__dirname, '../private-exports/manifest.json'))) {
+    assert.equal((await call('/events', { id: 'phono', action: 'view' })).status, 204);
+    assert.equal((await call('/events', { id: 'phono', action: 'purchase' })).status, 400);
+    assert.deepEqual((await store()).popular, ['phono']);
+  }
+  await User.revoke('pi_test');
+  await User.revoke('pi_second');
+  await User.recordOrder('pi_second', id, 'cus_test', true);
+  assert.equal((await review()).status, 403);
+  assert.deepEqual((await store()).reviews, []);
+});

@@ -1,3 +1,4 @@
+import {license} from './policies.mjs';
 import { build } from 'esbuild';
 import { readFileSync as read, writeFileSync as write, mkdirSync, rmSync } from 'node:fs';
 import { zipSync, strToU8 } from 'fflate';
@@ -20,6 +21,7 @@ const { TEMPLATES } = await import(
   'data:text/javascript;base64,' + Buffer.from(catalog.outputFiles[0].contents).toString('base64')
 );
 const views = {
+  kinetic: 'Kinetic',
   launch: 'LaunchPage',
   iris: 'Iris',
   collection: 'Collection',
@@ -70,11 +72,11 @@ for (const view of new Set(Object.values(manifest).map((v) => v.view))) {
   for (const template of TEMPLATES.filter(t => manifest[t.id].view === view)) {
     if (!/^[a-zA-Z0-9_-]+$/.test(template.id)) throw Error('Invalid template id');
     const player = js.replace('__TILZO_TEMPLATE__', () => JSON.stringify(template));
-    write(out + '/' + template.id + '.json', JSON.stringify({css, js: player, notices}));
+    write(out + '/' + template.id + '.json', JSON.stringify({css, js: player, notices:license+'\n\n'+notices}));
   }
   // The source archive uses the exact module graph of this view. Inline local assets
   // and combine CSS so the same modules work under both Next and Vite.
-  const files = { 'src/styles.css': strToU8(css), 'NOTICES.txt': strToU8(notices) };
+  const files = { 'LICENSE.txt':strToU8(license), 'src/styles.css': strToU8(css), 'NOTICES.txt': strToU8(notices) };
   for (const file of [...Object.keys(result.metafile.inputs), 'src/Site.jsx']) {
     if (!file.startsWith('src/') || !file.match(/\.jsx?$/)) continue;
     const code = (file === 'src/Site.jsx' ? entry : read(file, 'utf8'))

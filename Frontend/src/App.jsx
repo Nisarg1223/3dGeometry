@@ -3,13 +3,14 @@ import ResponsiveNav from './components/ResponsiveNav';
 import { useEffect, useState, useRef } from 'react';
 import './bar.css';
 import ShareButtons from './components/ShareButtons';
-import Editor from './components/Editor';
+import { lazy, Suspense } from 'react';
 import AuthModal from './components/AuthModal';
 import GoogleButton from './components/GoogleButton';
-import { fetchMe, loginGoogle } from './api/client';
+import { record, fetchMe, loginGoogle } from './api/client';
 import Gallery from './components/Gallery';
 import { TEMPLATES } from './templates';
 
+const Editor = lazy(() => import('./components/Editor'));
 if (location.search.includes('billing=')) {
   const target = sessionStorage.getItem('billing-template');
   if (target && TEMPLATES.some((t) => target === '#' + t.id))
@@ -97,6 +98,11 @@ export default function App({ googleError = '' }) {
     };
   }, [token]);
 
+  useEffect(()=>{
+    if(!template)return;
+    const timer=setTimeout(()=>record(template.id,'view'),1000);
+    return ()=>clearTimeout(timer);
+  },[template]);
   const continueWithGoogle = async () => {
     setAuthError('');
     setGoogleBusy(true);
@@ -153,10 +159,16 @@ export default function App({ googleError = '' }) {
           {user && <AccountMenu email={user.email} onSignOut={signOut} />}
         </div>
       </header>
+      {location.search.includes('billing=success') && <div role="status" className="checkout-message">
+        {user?.subscription?.provider==='stripe-lifetime'?'Your lifetime access is active. Open a template and choose Export.':'Waiting for payment confirmation. If access is delayed, refresh or contact support with your receipt.'}
+        <button onClick={e=>{history.replaceState(null,'',location.pathname+location.hash);e.currentTarget.parentElement.hidden=true}}>Dismiss</button>
+      </div>}
       {template ? (
+        <Suspense fallback={<p role="status">Loading editor…</p>}>
         <Editor pro={user?.subscription?.tier === 'pro'} studio={studio} key={template.id} template={template} />
+        </Suspense>
       ) : (
-        <Gallery query={query} clearSearch={() => setQuery('')} />
+        <Gallery query={query} user={user} />
       )}
       {authOpen && (
         <AuthModal

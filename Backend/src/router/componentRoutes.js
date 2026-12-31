@@ -13,7 +13,12 @@ const { getBillingStatus, createCheckoutSession, portal } = require('../controll
 const { requireAuth, optionalAuth } = require('../middleware/authMiddleware');
 
 const router = express.Router();
-router.get('/exports/:id/:format',optionalAuth,require('../controller/exports'));
+const store = require('../controller/store');
+router.get('/store', store.store);
+router.post('/events', store.count);
+router.put('/review', requireAuth, store.review);
+router.delete('/review', requireAuth, store.remove);
+router.get('/exports/:id/:format', optionalAuth, require('../controller/exports'));
 
 // Authentication
 router.post('/auth/google/exchange', require('../controller/googleHandoff').exchange);

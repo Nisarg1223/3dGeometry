@@ -1,3 +1,4 @@
+import Kinetic from './Kinetic';
 import LaunchPage from './LaunchPage';
 import Iris from './Iris';
 import Collection from './Collection';
@@ -6,6 +7,7 @@ import AuthStage from './AuthStage';
 import Scene from './Scene';
 export default function TemplatePreview(props) {
   const { template, values, replay } = props;
+  if (template.layout === 'kinetic') return <Kinetic {...props} />;
   if (template.layout === 'launch') return <LaunchPage template={template} values={values} />;
   if (template.layout === 'iris') return <Iris template={template} values={values} />;
   if (template.layout === 'collection') return <Collection template={template} values={values} />;

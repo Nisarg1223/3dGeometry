@@ -3,7 +3,14 @@ import { useState, useRef } from 'react';
 import { promptFor } from '../templates/share';
 import { download } from '../templates/download';
 import { samples } from '../templates/samples';
-import { createCheckoutSession, openPortal, fetchPresets, savePreset, deletePreset } from '../api/client';
+import {
+  record,
+  createCheckoutSession,
+  openPortal,
+  fetchPresets,
+  savePreset,
+  deletePreset,
+} from '../api/client';
 
 export default function ShareButtons({ template, user, login, studio }) {
   const [pricing, setPricing] = useState(!template);
@@ -12,6 +19,7 @@ export default function ShareButtons({ template, user, login, studio }) {
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState([]);
   const pro = user?.subscription.tier === 'pro';
+  const lifetime = user?.subscription.provider === 'stripe-lifetime';
   const free = samples.includes(template?.id);
   async function perform(task) {
     setBusy(true);
@@ -65,7 +73,7 @@ export default function ShareButtons({ template, user, login, studio }) {
           ×
         </button>
         <small>TILZO LABS / {pro ? 'PRO' : 'FREE'}</small>
-        <h2>{pricing ? 'Plans for creators' : 'Take your design with you'}</h2>
+        <h2>{pricing ? (pro ? 'Your access' : 'Lifetime access · $5') : 'Take your design with you'}</h2>
         {!pricing && template && (
           <>
             <p>Files include your current edits. Uploaded models and images stay on this device.</p>
@@ -91,6 +99,7 @@ export default function ShareButtons({ template, user, login, studio }) {
                           return;
                         }
                         await download(template, studio.current.values, format);
+                        record(template.id, format);
                         say('Download ready.');
                       })
                     }
@@ -156,13 +165,27 @@ export default function ShareButtons({ template, user, login, studio }) {
         )}
         {!pro && (
           <p>
-            Free includes previews, prompts, settings and {samples.length} HTML samples. Pro includes every
-            HTML download, React and Next.js projects, and up to 200 saved versions.
+            Pay once for all current templates and future standard additions while Tilzo Labs operates. Free
+            includes previews, prompts, settings and {samples.length} HTML samples. Pro includes every HTML
+            download, React and Next.js projects, and up to 200 saved versions.
           </p>
         )}
+        <p>
+          <a href="/license.html" target="_blank" rel="noreferrer">
+            Commercial license
+          </a>{' '}
+          ·{' '}
+          <a href="/terms.html" target="_blank" rel="noreferrer">
+            Terms
+          </a>{' '}
+          ·{' '}
+          <a href="/refunds.html" target="_blank" rel="noreferrer">
+            Refunds
+          </a>
+        </p>
         <button
           className="upgrade"
-          disabled={busy}
+          disabled={busy || lifetime}
           onClick={() =>
             user
               ? perform(async () => {
@@ -173,7 +196,13 @@ export default function ShareButtons({ template, user, login, studio }) {
               : signIn()
           }
         >
-          {pro ? 'Manage subscription' : user ? 'Upgrade · $19 / month' : 'Sign in to upgrade · $19 / month'}
+          {lifetime
+            ? 'Lifetime access active'
+            : pro
+              ? 'Manage subscription'
+              : user
+                ? 'Unlock for $5 · Pay once'
+                : 'Sign in to unlock · $5 once'}
         </button>
         <div role="status">{busy ? 'Working…' : message}</div>
       </dialog>

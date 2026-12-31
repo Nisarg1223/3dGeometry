@@ -145,3 +145,10 @@ export async function finishGoogleLogin() {
     return err.message || 'Google sign-in failed. Please try again.';
   }
 }
+
+export const fetchStore=()=>apiRequest('/store');
+export const sendReview=data=>apiRequest('/review',data?{method:'PUT',body:JSON.stringify(data)}:{method:'DELETE'});
+export function record(id,action){
+ if(navigator.doNotTrack==='1'||navigator.globalPrivacyControl)return;
+ fetch(API_BASE+'/events',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,action}),credentials:'omit',referrerPolicy:'no-referrer',keepalive:true}).catch(()=>{});
+}

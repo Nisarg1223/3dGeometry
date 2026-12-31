@@ -184,6 +184,7 @@ export default function Editor({ template, studio, pro }) {
   const panelBody = useRef(null);
   useSiteScroll(panelBody, tab);
   const [replay, setReplay] = useState(0);
+  const [compare, setCompare] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [phone, setPhone] = useState(false);
   const { values, past, future } = state;
@@ -213,7 +214,7 @@ export default function Editor({ template, studio, pro }) {
           )
         : {};
   const launch = template.layout === 'launch';
-  const page = launch || iris || collection || template.layout === 'edition';
+  const page = template.layout === 'kinetic' || launch || iris || collection || template.layout === 'edition';
   const tabs = iris
     ? [
         ['text', 'Intro'],
@@ -351,19 +352,22 @@ export default function Editor({ template, studio, pro }) {
     materials,
   ]);
 
+  const changed=isChanged(Object.keys(defaults));
+  const original=compare && changed;
   return (
     <main className={expanded ? 'editor expanded' : 'editor'}>
       <section ref={preview} className={phone ? 'canvas phone' : 'canvas'} data-protected={protectedPreview || undefined}>
         <TemplatePreview
           template={template}
-          values={values}
-          onChange={change}
+          values={original?defaults:values}
+          onChange={original?()=>{}:change}
           onDragEnd={endStep}
           replay={replay}
         />
+        {changed && <button className="compare-design" aria-pressed={original} onClick={()=>setCompare(!original)}>{original?'Return to edits':'View original'}</button>}
         {protectedPreview && <span aria-hidden="true" className="preview-stamp">Tilzo Labs · Preview</span>}
       </section>
-      <aside className="panel" onPointerUp={endStep} onBlur={endStep}>
+      <aside onInput={()=>setCompare(false)} className="panel" onPointerUp={endStep} onBlur={endStep}>
         <div className="panel-head">
           <h2>{template.name}</h2>
           <div className="view-tools">
