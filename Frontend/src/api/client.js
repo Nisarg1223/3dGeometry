@@ -114,7 +114,7 @@ const errors = {
   canceled: 'Google sign-in was canceled.',
   configuration: 'Google sign-in is not configured.',
   database: import.meta.env.DEV
-    ? 'Google sign-in needs MongoDB. Check /api/health on the backend and the API terminal for details.'
+    ? 'Google sign-in needs Cloudflare D1. Check /api/health on the backend and the API terminal for details.'
     : 'The account database is unavailable. Try again later.',
   expired: 'Sign-in expired. Please try again.',
   conflict: 'This email already has an account. Use your original sign-in method.',

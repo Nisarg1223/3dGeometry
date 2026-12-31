@@ -1,6 +1,6 @@
 # Tilzo Labs product studio
 
-The React editor, private export builder and Express API ship together. Use Node 22.12 or newer.
+The React editor, private export builder and Express API ship together. Use Node 22.13 or newer for the SQLite test fixture.
 
 ## Run locally
 
@@ -25,28 +25,37 @@ cd Frontend
 npm run dev
 ```
 
-Open http://localhost:5173/#can and choose Artwork. Development uses http://localhost:3000/api by default. Without MongoDB, local test accounts and saved versions disappear on restart and billing is disabled. Production requires MongoDB and JWT_SECRET.
+Open http://localhost:5173/#can and choose Artwork. Development uses http://localhost:3000/api by default.
+
+## Connect Cloudflare D1
+
+The Express API connects directly to Cloudflare's D1 REST API. This works from localhost and a Node API host. The static frontend Worker and a separate Worker with a DB binding cannot supply credentials to this process.
+
+1. In Cloudflare, open D1 and select the database (for example, tilzolabs). Copy its database UUID and the owning Cloudflare account ID.
+2. Create a custom [API token](https://dash.cloudflare.com/profile/api-tokens) scoped to this account with D1 write access. Keep it in the Express environment only. Never use a VITE_ variable for credentials.
+3. Add these settings to the existing Backend/.env alongside the Google settings. Keep your current JWT_SECRET.
+
+```dotenv
+CLOUDFLARE_ACCOUNT_ID=your_account_id
+D1_DATABASE_ID=your_database_uuid
+CLOUDFLARE_API_TOKEN=your_private_token
+```
+
+4. Restart the API with `npm start --prefix Backend` from the repository root. Startup runs Backend/src/bd_config/schema.sql to create missing tilzo_users, tilzo_tickets, tilzo_projects and tilzo_presets tables. Initial failures retry with backoff. Open http://localhost:3000/api/health and check for `"database":"D1"` and `"dbConnected":true`.
+5. Sign in and run `SELECT count(*) FROM tilzo_users` in the D1 console. Localhost writes to the configured remote database. Use a separate development database for test accounts. Tests use isolated SQLite and mocked HTTP under Node with no live Cloudflare credentials.
+
+Existing MongoDB accounts, paid entitlements, projects and presets are not imported. If you have live users, migrate their records and verify billing links before switching production traffic. D1 does not fall back to temporary accounts during an outage.
 
 ## Login sessions
 
-Email and Google sessions expire seven days after sign-in. Reloading the site does not extend the deadline. Set the same stable `JWT_SECRET` on every server and across deployments. Changing this value invalidates issued sessions. Local development without a configured secret creates a private, Git-ignored `Backend/.env.session-key` file. Keep it out of deployments. MongoDB is required for accounts to survive restarts. In-memory demo users disappear on restart.
+Email and Google sessions expire seven days after sign-in. Reloading the site does not extend the deadline. Set the same stable `JWT_SECRET` on every server and across deployments. Changing this value invalidates issued sessions. Local development without a configured secret creates a private, Git-ignored `Backend/.env.session-key` file. Keep it out of deployments. D1 stores accounts across restarts.
 
 ## Continue with Google
 
-1. Put private settings in `Backend/.env` (see `Backend/.env.example`). The API also reads a repository-root `.env`. Existing process variables take precedence. Set `MONGO_URI` with a database name and write permissions, and set a stable random `JWT_SECRET`.
+1. Put private settings in `Backend/.env` (see `Backend/.env.example`). The API also reads a repository-root `.env`. Existing process variables take precedence. Set the three D1 settings above, and set a stable random `JWT_SECRET`.
 2. Use a Google OAuth **Web application** client. Register `http://localhost:3000/auth/google/callback` as an authorized redirect URI. Set `CLIENT_ID`, `CLIENT_SECRET`, and `GOOGLE_CALLBACK_URL` on the server. Use `APP_URL=http://localhost:5173` for the editor. Passport handles the Google redirect and callback with online access and the openid, email and profile scopes. Only CLIENT_ID, CLIENT_SECRET and GOOGLE_CALLBACK_URL are needed for Google. No Google refresh token or email credentials are used. The app keeps its existing JWT session.
-3. Restart the API. Check that `http://localhost:3000/api/health` reports `dbConnected: true`. Choose **Sign in → Continue with Google**. Google returns in the same tab to the selected template. The tab exchanges a single-use ticket for the app session. The ticket expires after 90 seconds. The first login creates a document in `users` on the configured MongoDB cluster. Repeat logins update the profile by Google ID. Existing password accounts keep their original sign-in method.
+3. Restart the API. Check that `http://localhost:3000/api/health` reports `dbConnected: true`. Choose **Sign in → Continue with Google**. Google returns in the same tab to the selected template. The tab exchanges a single-use ticket for the app session. The ticket expires after 90 seconds. The first login creates a row in `tilzo_users` on D1. Repeat logins update the profile by Google ID. Existing password accounts keep their original sign-in method.
 4. For production, route both `/api` and `/auth/google` (including the callback) to the API. Set the HTTPS callback in Google and on the server. Set APP_URL to the exact editor origin. With a separate API host use its origin for both the callback and VITE_API_URL ending in /api. Use the exact same frontend origin throughout sign-in, including the port. For example, open http://localhost:5173 instead of 127.0.0.1 when APP_URL uses localhost.
-
-Run `npm test --prefix Backend` for simulated Google authentication. Set `TEST_MONGO_URI` to a disposable MongoDB database to also test real writes and repeat sign-in.
-
-### Troubleshoot local Google sign-in
-
-Open http://localhost:3000/api/health. Check `dbConnected` even when the API status is `ok`. Google sign-in stores both accounts and one-time tickets in MongoDB. A Cloudflare D1 connection test does not check this API.
-
-- If disconnected, read the local `databaseHint` and backend terminal. On Windows, open `services.msc` and start MongoDB Server if installed. For Atlas, check the database credentials, running cluster and your current public IP in Network Access.
-- The API retries failed initial connections after 5 seconds, doubling the delay up to 60 seconds. Restart the API after changing `Backend/.env`. Existing environment variables override the file.
-- If connected but sign-in still fails, check the backend terminal for write failures. The database user needs read/write access to the application's database, including `users` and `googletickets`.
 
 ## Customize and export
 
@@ -60,7 +69,7 @@ Open http://localhost:3000/api/health. Check `dbConnected` even when the API sta
 
 ## Deploy
 
-Build Frontend from the repository root using npm run build --prefix Frontend. This also generates Backend/private-exports. Deploy Frontend/dist to the web host and Backend including the generated private-exports folder to the API host. Never serve the private folder as static files. Rebuild before deploying either side. Use a reverse proxy for /api or set VITE_API_URL to the absolute API URL ending in /api at frontend build time. Set NODE_ENV=production, MONGO_URI, JWT_SECRET and APP_URL to the exact frontend origin in the backend environment. Keep the secret stable across replicas. Run node server.js in Backend.
+Build Frontend from the repository root using npm run build --prefix Frontend. This also generates Backend/private-exports. Deploy Frontend/dist to the web host and Backend including the generated private-exports folder to the API host. Never serve the private folder as static files. Rebuild before deploying either side. Use a reverse proxy for /api or set VITE_API_URL to the absolute API URL ending in /api at frontend build time. Set NODE_ENV=production, the three D1 settings, JWT_SECRET and APP_URL to the exact frontend origin in the backend environment. Keep the secret stable across replicas. Run node server.js in Backend.
 
 ### Cloudflare Workers static frontend
 

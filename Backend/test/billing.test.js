@@ -17,8 +17,8 @@ test('checkout, portal, verified webhooks and cancellation without network calls
   mock.method(storage, 'isDBConnected', () => true);
   let updates = [],
     active = false;
-  mock.method(User, 'updateOne', async (query, change) => {
-    updates.push({ query, change });
+  mock.method(User, 'setSubscription', async (customer, id, subscription) => {
+    updates.push(subscription);
   });
   mock.method(api.subscriptions, 'list', async () => ({
     data: active
@@ -77,8 +77,8 @@ test('checkout, portal, verified webhooks and cancellation without network calls
     secret: process.env.STRIPE_WEBHOOK_SECRET,
   });
   assert.equal(await billing.webhook(event, res), 200);
-  assert.equal(updates[0].change.$set.subscription.tier, 'pro');
+  assert.equal(updates[0].tier, 'pro');
   active = false;
   assert.equal(await billing.webhook(event, res), 200);
-  assert.equal(updates[1].change.$set.subscription.tier, 'free');
+  assert.equal(updates[1].tier, 'free');
 });

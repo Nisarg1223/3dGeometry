@@ -74,24 +74,14 @@ async function verifyGoogle(req, _access, _unused, params, _profile, done) {
       return done(null, false);
 
     // A matching email alone never authorizes access to an existing password account.
-    await User.init();
-    const user = await User.findOneAndUpdate(
-      { googleId: profile.sub },
-      {
-        $set: {
-          name: profile.name?.trim() || profile.email.split('@')[0],
-          email: profile.email.trim().toLowerCase(),
-          picture: profile.picture || '',
-          lastGoogleLoginAt: new Date(),
-        },
-      },
-      { upsert: true, returnDocument: 'after', runValidators: true, setDefaultsOnInsert: true },
+    const user = await User.google(
+      profile.sub,
+      profile.name?.trim() || profile.email.split('@')[0],
+      profile.email.trim().toLowerCase(),
+      profile.picture || '',
     );
     done(null, user);
   } catch (error) {
-    if (error.code !== 11000 && error.name?.startsWith('Mongo')) {
-      console.warn('Google account write failed. Check MongoDB connectivity and user write permissions.');
-    }
     done(error);
   }
 }
@@ -141,10 +131,14 @@ router.get('/callback', (req, res, next) => {
 
   return passport.authenticate('google', { session: false }, (err, user, _info, status) => {
     if (status === 403) return finish(res, 'expired');
-    if (err) return finish(res, err.code === 11000 ? 'conflict' : 'failed');
+    if (err)
+      return finish(
+        res,
+        err.code === 'CONFLICT' ? 'conflict' : err.message === 'D1 unavailable' ? 'database' : 'failed',
+      );
     if (!user) return finish(res, 'unverified');
     return issue(res, user._id, req.signedCookies[cookie].challenge).catch(() => {
-      console.warn('Google ticket write failed. Check MongoDB connectivity and googletickets write permissions.');
+      console.warn('Google ticket write failed. Check D1 connectivity and tilzo_tickets write permissions.');
       return finish(res, 'database');
     });
   })(req, res, next);

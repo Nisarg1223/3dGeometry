@@ -1,29 +1,53 @@
-const mongoose = require('mongoose');
+const { randomUUID } = require('node:crypto');
+const { query } = require('../bd_config/db');
 
-const UserSchema = new mongoose.Schema(
-  {
-    name: { type: String, required: true, trim: true },
-    email: { type: String, required: true, unique: true, lowercase: true, trim: true, index: true },
-    passwordHash: {
-      type: String,
-      required() {
-        return !this.googleId;
-      },
-    },
-    googleId: { type: String, unique: true, sparse: true },
-    picture: String,
-    lastGoogleLoginAt: Date,
-    stripeCustomer: { type: String, unique: true, sparse: true },
-    stripeSubscription: String,
-    subscription: {
-      tier: { type: String, enum: ['free', 'pro'], default: 'free' },
-      status: { type: String, enum: ['active', 'canceled', 'expired'], default: 'active' },
-      expiresAt: { type: Date, default: null },
-      provider: { type: String, default: 'geokit-billing' },
-    },
-    favorites: [{ type: String }], // component slugs
-  },
-  { timestamps: true },
-);
+async function first(sql, params) {
+  const [row] = await query(sql, params);
+  if (!row) return null;
+  return { ...row, favorites: JSON.parse(row.favorites), subscription: JSON.parse(row.subscription) };
+}
 
-module.exports = mongoose.model('User', UserSchema);
+exports.findById = (id) => first('SELECT * FROM tilzo_users WHERE _id=?', [id]);
+exports.findByEmail = (email) => first('SELECT * FROM tilzo_users WHERE email=?', [email]);
+exports.create = (name, email, hash) =>
+  first('INSERT INTO tilzo_users (_id,name,email,passwordHash,createdAt) VALUES (?,?,?,?,?) RETURNING *', [
+    randomUUID(),
+    name,
+    email,
+    hash,
+    new Date().toISOString(),
+  ]);
+
+// Only the verified Google subject can update an existing account.
+exports.google = (sub, name, email, picture) => {
+  const now = new Date().toISOString();
+  return first(
+    `INSERT INTO tilzo_users (_id,googleId,name,email,picture,lastGoogleLoginAt,createdAt)
+    VALUES (?,?,?,?,?,?,?) ON CONFLICT(googleId) DO UPDATE SET
+    name=excluded.name,email=excluded.email,picture=excluded.picture,lastGoogleLoginAt=excluded.lastGoogleLoginAt
+    RETURNING *`,
+    [randomUUID(), sub, name, email, picture, now, now],
+  );
+};
+
+exports.toggle = (id, slug) =>
+  first(
+    `UPDATE tilzo_users SET favorites=CASE
+  WHEN EXISTS (SELECT 1 FROM json_each(favorites) WHERE value=?)
+  THEN json_remove(favorites,(SELECT fullkey FROM json_each(favorites) WHERE value=? LIMIT 1))
+  ELSE json_insert(favorites,'$[#]',?) END WHERE _id=? RETURNING *`,
+    [slug, slug, slug, id],
+  );
+
+exports.claimCustomer = (id, customer) =>
+  first('UPDATE tilzo_users SET stripeCustomer=coalesce(stripeCustomer,?) WHERE _id=? RETURNING *', [
+    customer,
+    id,
+  ]);
+
+exports.setSubscription = (customer, subscriptionId, subscription) =>
+  query("UPDATE tilzo_users SET stripeSubscription=nullif(?,''),subscription=? WHERE stripeCustomer=?", [
+    subscriptionId || '',
+    JSON.stringify(subscription),
+    customer,
+  ]);

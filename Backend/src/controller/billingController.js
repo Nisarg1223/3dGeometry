@@ -43,27 +43,20 @@ async function reconcile(api, customer, users = User) {
   const item = sub?.items.data.find((i) => i.price.id === process.env.STRIPE_PRICE_ID);
   const expires = item?.current_period_end || sub?.current_period_end;
   if (sub && !expires) throw new Error('Missing billing period');
-  await users.updateOne(
-    { stripeCustomer: customer },
-    {
-      $set: {
-        stripeSubscription: sub?.id || null,
-        subscription: {
-          provider: 'stripe',
-          tier: sub ? 'pro' : 'free',
-          status: sub ? 'active' : 'canceled',
-          expiresAt: sub ? new Date(expires * 1000) : null,
-        },
-      },
-    },
-  );
+  await users.setSubscription(customer, sub?.id, {
+    provider: 'stripe',
+    tier: sub ? 'pro' : 'free',
+    status: sub ? 'active' : 'canceled',
+    expiresAt: sub ? new Date(expires * 1000) : null,
+  });
   return !!sub;
 }
 async function manage(api, customer) {
   return api.billingPortal.sessions.create({ customer, return_url: base() + '/?billing=return' });
 }
 async function createCheckoutSession(req, res) {
-  if (!ready()) return res.status(503).json({ error: 'Checkout needs MongoDB and Stripe configuration.' });
+  if (!ready())
+    return res.status(503).json({ error: 'Checkout needs Cloudflare D1 and Stripe configuration.' });
   try {
     const api = stripe(),
       id = String(req.user._id);
@@ -73,12 +66,7 @@ async function createCheckoutSession(req, res) {
         { email: req.user.email, metadata: { account: id } },
         { idempotencyKey: 'customer-' + id },
       );
-      const owner = await User.findOneAndUpdate(
-        { _id: id, stripeCustomer: null },
-        { $set: { stripeCustomer: created.id } },
-        { new: true },
-      );
-      customer = owner?.stripeCustomer || (await User.findById(id)).stripeCustomer;
+      customer = (await User.claimCustomer(id, created.id)).stripeCustomer;
     }
     const active = await api.subscriptions.list({ customer, status: 'all', limit: 100 });
     if (active.data.some((s) => !['canceled', 'incomplete_expired'].includes(s.status))) {

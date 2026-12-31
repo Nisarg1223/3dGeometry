@@ -1,23 +1,36 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const mongoose = require('mongoose');
 const db = require('../src/bd_config/db');
+const User = require('../src/model/User');
+const Project = require('../src/model/Project');
+const Preset = require('../src/model/SavedPreset');
 
-test('startup retries MongoDB, protects credentials and stops retrying on success', async (t) => {
-  t.mock.timers.enable({ apis: ['setTimeout'] });
-  const warnings = t.mock.method(console, 'warn', () => {});
-  const connect = t.mock.method(mongoose, 'connect', async () => {
-    if (connect.mock.callCount() === 0)
-      throw Object.assign(new Error('bad auth: private-password'), { code: 18 });
-  });
+test('D1 initialization, account isolation, favorites, subscriptions and outages', async (t) => {
+  const state = await require('../fixtures/d1')(t);
+  const user = await User.create('Test', 'user@example.org', 'hash');
+  const id = user._id;
   await db.startDatabase();
-  assert.match(db.getDatabaseHint(), /username/);
-  assert.doesNotMatch(JSON.stringify(warnings.mock.calls.map(c => c.arguments)), /private-password/);
-  t.mock.timers.tick(4999);
-  assert.equal(connect.mock.callCount(), 1);
-  t.mock.timers.tick(1);
-  await new Promise(resolve => setImmediate(resolve));
-  assert.equal(db.getDatabaseHint(), undefined);
-  t.mock.timers.tick(60000);
-  assert.equal(connect.mock.callCount(), 2);
+  assert.equal(await db.health(), true);
+  await assert.rejects(User.google('subject', 'Test', user.email, ''), { code: 'CONFLICT' });
+  assert.deepEqual((await User.toggle(id, "a'b")).favorites, ["a'b"]);
+  assert.deepEqual((await User.toggle(id, "a'b")).favorites, []);
+  await User.claimCustomer(id, 'cust');
+  assert.equal((await User.claimCustomer(id, 'other')).stripeCustomer, 'cust');
+  await User.setSubscription('cust', 'sub', { tier: 'pro' });
+  assert.equal((await User.findById(id)).subscription.tier, 'pro');
+  const project = await Project.create(id, 'Test', '');
+  assert.equal((await Project.list(id))[0]._id, project._id);
+  const row = await Preset.create(
+    id,
+    { projectId: project._id, title: 'One', config: { brand: 'a' }, componentSlug: 'can', prompt: 'x' },
+    1,
+  );
+  assert.equal(await Preset.update('other', row._id, { title: 'Bad' }), undefined);
+  assert.equal((await Preset.update(id, row._id, { isFavorite: true })).isFavorite, true);
+  assert.equal((await Preset.list(id, 'can', project._id))[0].config.brand, 'a');
+  state.offline = true;
+  assert.equal(await db.health(), false);
+  await assert.rejects(User.findById(id), /D1 unavailable/);
+  state.offline = false;
+  assert.equal(await db.health(), true);
 });

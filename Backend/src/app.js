@@ -1,7 +1,7 @@
 const express = require('express');
 const cors = require('cors');
 const componentRoutes = require('./router/componentRoutes');
-const { isDBConnected, getDatabaseHint } = require('./bd_config/db');
+const { isDBConnected, health, getDatabaseHint } = require('./bd_config/db');
 
 const app = express();
 app.use('/auth/google', require('./router/google'));
@@ -14,10 +14,11 @@ app.post(
 );
 app.use(express.json({ limit: '2mb' }));
 
-app.get('/api/health', (req, res) => {
-  const dbConnected = isDBConnected();
+app.get('/api/health', async (req, res) => {
+  const dbConnected = await health();
   res.set('Cache-Control', 'no-store').json({
-    status: 'ok',
+    status: dbConnected ? 'ok' : 'degraded',
+    database: 'D1',
     dbConnected,
     databaseHint: !dbConnected && process.env.NODE_ENV !== 'production' ? getDatabaseHint() : undefined,
   });
@@ -26,11 +27,16 @@ app.get('/api/health', (req, res) => {
 app.use(
   '/api',
   (req, res, next) => {
-    if (process.env.NODE_ENV === 'production' && !isDBConnected())
+    if (!isDBConnected() && !req.path.startsWith('/exports/') && req.path !== '/billing/status')
       return res.status(503).json({ error: 'Database unavailable.' });
     next();
   },
   componentRoutes,
 );
+
+app.use((err, req, res, next) => {
+  if (err.message !== 'D1 unavailable') return next(err);
+  res.status(503).json({ error: 'Database unavailable.' });
+});
 
 module.exports = app;
