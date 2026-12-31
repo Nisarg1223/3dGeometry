@@ -21,7 +21,7 @@
   position: sticky;
   top: 0;
 }
-[data-stage-scroll]::after {
+[data-stage-scroll="sticky"]::after {
   content: '';
   display: block;
   height: 95%;
