@@ -54,7 +54,7 @@ export default function Scene({ template, values, onChange, onDragEnd, replay })
   };
 
   return (
-    <div ref={scroll} data-stage-scroll="" tabIndex={0} aria-label={template.name}>
+    <div ref={scroll} data-stage-scroll="sticky" tabIndex={0} aria-label={template.name}>
       <div
         className={`tpl tpl-${template.id} layout-${template.layout}`}
         style={{
