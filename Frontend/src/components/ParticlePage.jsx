@@ -18,7 +18,7 @@ function Features({ kind, v }) {
   const options = items.map((name, i) => (
     <button key={i} aria-pressed={active === i} onClick={() => set(i)}>
       {label(i)}
-      {(kind === 'canopy' || (kind === 'petal' && i === active)) && <p>{notes[i]}</p>}
+      {(kind === 'petal' && i === active) && <p>{notes[i]}</p>}
     </button>
   ));
   return (
@@ -111,7 +111,7 @@ export default function ParticlePage({ template, values: v, mini }) {
           <canvas ref={canvas} aria-hidden="true" />
           <header className="p-top">
             <Button className="p-logo" onClick={() => go(0)}>
-              <b>{{ petal: '✽', canopy: '✴︎', lunar: '☽', pulse: '≋', dune: '◩' }[kind]}</b> {v.brand}
+              <b>{{ petal: '✽', lunar: '☽', pulse: '≋', dune: '◩' }[kind]}</b> {v.brand}
             </Button>
             <ResponsiveNav mini={mini} variant="p-nav">
               {nav.slice(0, 3).map((x, i) => (

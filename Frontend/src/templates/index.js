@@ -183,7 +183,6 @@ TEMPLATES.push(...LAUNCH.map(([id, name, layout, brand, headline, body, button, 
 // Motion heroes: full-screen animated background with a floating menu bar.
 // id, name, brand, headline, description, button, background, primary, accent, angle
 const FLOW = [
-  ['silk', 'Silk light streams', 'Veyra', 'Think in light. Ship in days.', 'An AI workspace that turns rough ideas into finished design.', 'Start free', '#010205', '#0e7bd6', '#ff7a1a', -34],
   ['aurora', 'Aurora curtains', 'Northline', 'Calm data. Clear calls.', 'Analytics that tells your team what changed and why.', 'See it live', '#01060a', '#21f2a0', '#7b4dff', 0],
   ['ink', 'Liquid ink', 'Inkwell', 'Write freely. Publish boldly.', 'A writing studio for teams who care about every word.', 'Open the studio', '#05030a', '#e0338a', '#3a66ff', 0],
   ['beams', 'Stage light beams', 'Lumora', 'Put your work in the spotlight.', 'Host launches and premieres that feel like an event.', 'Book a tour', '#030207', '#ffb347', '#ff4d6d', 0],

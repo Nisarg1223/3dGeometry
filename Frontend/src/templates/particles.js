@@ -1,23 +1,5 @@
 const pages = [
   [
-    'canopy',
-    'Arbor IQ',
-    'Midnight split headline, orbit floor and glass feature cards',
-    'sphere tree cube',
-    '#020714 #f0f7ff #287aff #90f5ff',
-    'sans',
-    5.8,
-    'Risk intelligence',
-    'See risk take shape.',
-    'Connect policies, claims and live events to see where exposure is building.',
-    'Explore the model',
-    'One view of exposure',
-    'Follow a claim from intake to review.',
-    'Intake | Correlation | Review',
-    'Extract dates and limits from policy files. | Link incidents that share a location or supplier. | Open the evidence behind each flagged claim.',
-    'Request a walkthrough',
-  ],
-  [
     'petal',
     'Folia',
     'Ivory editorial spread with chapter accordion',
@@ -121,7 +103,7 @@ export const PARTICLES = pages.map(
     name: brand,
     text: {
       brand,
-      nav: 'Intro, ' + ['Model', 'Chapters', 'Channels', 'Process', 'Timeline'][index] + ', Contact',
+      nav: 'Intro, ' + ['Chapters', 'Channels', 'Process', 'Timeline'][index] + ', Contact',
       badge,
       headline,
       body,

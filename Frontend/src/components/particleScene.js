@@ -13,18 +13,6 @@ function point(shape, i, rand) {
   switch (shape) {
     case 'sphere':
       return [r * cos(a), h, r * sin(a)];
-    case 'tree': {
-      const branch = i % 43,
-        t = u ** 0.46,
-        angle = branch * 2.4 + 0.42 * t;
-      const d = t * t * (0.28 + 1.03 * sin(branch) ** 2),
-        spread = t ** 4 * 0.23;
-      return [
-        d * cos(angle) + spread * cos(b) + j * 0.08,
-        1.04 - t * (1.86 - 0.48 * sin(branch) ** 2) + spread * sin(b),
-        d * sin(angle) + spread * sin(a) + j * 0.14,
-      ];
-    }
     case 'cube': {
       const x = [h, (a / PI - 1) ** 3, 1];
       x[1] = Math.sign(x[1]) * (1 - Math.abs(x[1]));
@@ -110,7 +98,6 @@ export function mountScene(canvas, template, v, mini, progress) {
     const [cx, cy, scale] = small
       ? [0.5, 0.31, 0.32]
       : {
-          canopy: [0.5, 0.444, 0.314 - p * 0.06],
           petal: [0.735, 0.514 + 0.14 * p, 0.35 - 0.115 * p],
           pulse: [0.751, 0.49 + 0.1 * p, 0.243 + 0.02 * p],
           dune: [0.49, 0.469, 0.269],
@@ -129,14 +116,14 @@ export function mountScene(canvas, template, v, mini, progress) {
     }
     ctx.save();
     ctx.translate(x0, y0);
-    ctx.rotate({ lunar: -0.31, petal: -0.19, dune: 0.24, pulse: -0.12, canopy: 0 }[kind]);
+    ctx.rotate({ lunar: -0.31, petal: -0.19, dune: 0.24, pulse: -0.12 }[kind]);
     const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, unit * 1.56);
     glow.addColorStop(0, v.accent);
     glow.addColorStop(1, v.accent + '00');
     ctx.globalAlpha = 0.19;
     ctx.fillStyle = glow;
     ctx.fillRect(-2 * unit, -2 * unit, 4 * unit, 4 * unit);
-    if (kind === 'canopy' || kind === 'lunar') {
+    if (kind === 'lunar') {
       ctx.strokeStyle = v.accent;
       for (let k = 1; k <= 9; k++) {
         ctx.globalAlpha = 0.35 - k * 0.029;
@@ -144,9 +131,9 @@ export function mountScene(canvas, template, v, mini, progress) {
         ctx.beginPath();
         ctx.ellipse(
           0,
-          kind === 'canopy' ? 1.11 * unit : 0,
+          0,
           unit * k * 0.36,
-          unit * k * (kind === 'canopy' ? 0.054 : 0.215),
+          unit * k * 0.215,
           0,
           0,
           turn,
@@ -156,7 +143,7 @@ export function mountScene(canvas, template, v, mini, progress) {
     }
     const clock = s * v.speed;
     const angle =
-      (kind === 'canopy' || kind === 'dune' ? 0.52 + clock * 0.31 : 0.38 * sin(clock * 0.67)) + p * turn;
+      (kind === 'dune' ? 0.52 + clock * 0.31 : 0.38 * sin(clock * 0.67)) + p * turn;
     const C = cos(angle),
       S = sin(angle),
       pitch = 0.19 + 0.09 * sin(clock * 0.56),

@@ -204,13 +204,6 @@
   background: var(--paper);
   color: var(--type);
 }
-.canopy .p-cta {
-  background: var(--pop);
-  color: var(--paper);
-}
-.canopy .p-heading {
-  width: 34%;
-}
 .petal .p-top,
 .dune .p-top {
   border-bottom: var(--border);
@@ -475,9 +468,6 @@
     & .p-cta {
       margin-top: 1em;
     }
-  }
-  .canopy .p-options {
-    flex-direction: column;
   }
   .dune .p-options > div {
     flex: 1;
