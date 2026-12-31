@@ -353,14 +353,7 @@ export default function Editor({ template, studio, pro }) {
 
   return (
     <main className={expanded ? 'editor expanded' : 'editor'}>
-      <section ref={preview} className={phone ? 'canvas phone' : 'canvas'}
-        data-protected={protectedPreview || undefined}
-        onContextMenu={e => {
-          if (protectedPreview && !e.target.closest('input, textarea, a, [contenteditable]')) e.preventDefault();
-        }}
-        onDragStart={e => {
-          if (protectedPreview && e.target.matches('img, video')) e.preventDefault();
-        }}>
+      <section ref={preview} className={phone ? 'canvas phone' : 'canvas'} data-protected={protectedPreview || undefined}>
         <TemplatePreview
           template={template}
           values={values}
