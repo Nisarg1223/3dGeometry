@@ -1,122 +1,93 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const Stripe = require('stripe');
+const { Webhook } = require('standardwebhooks');
 const User = require('../src/model/User');
-const storage = require('../src/bd_config/db');
+const billing = require('../src/controller/billingController');
 
-// Substitute network and persistence only. Exercise the real Stripe event parser.
-test('checkout, portal, verified webhooks and cancellation without network calls', async (t) => {
+test('Dodo checkout, signed delivery, replay and reversal with D1', async (t) => {
+  const { sql } = await require('../fixtures/d1')(t);
+  const user = await User.create('Test', 'user@example.org', 'hash');
+  const key = 'whsec_' + Buffer.from('fixture-webhook-secret').toString('base64');
   Object.assign(process.env, {
-    APP_URL: 'https://studio.example',
-    STRIPE_SECRET_KEY: 'sk_test_fixture',
-    STRIPE_WEBHOOK_SECRET: 'whsec_fixture',
-    STRIPE_PRICE_ID: 'price_pro',
-    STRIPE_LIFETIME_PRICE_ID: 'price_once',
+    APP_URL: 'https://example.org',
+    DODO_PAYMENTS_ENVIRONMENT: 'test_mode',
+    DODO_PAYMENTS_API_KEY: 'fixture',
+    DODO_PAYMENTS_WEBHOOK_KEY: key,
+    DODO_LIFETIME_PRODUCT_ID: 'pdt_once',
   });
-  const api = new Stripe(process.env.STRIPE_SECRET_KEY);
-  const { mock } = t;
-  mock.method(storage, 'isDBConnected', () => true);
-  let updates = [],
-    active = false;
-  mock.method(User, 'setSubscription', async (customer, id, subscription) => {
-    updates.push(subscription);
-  });
-  mock.method(api.subscriptions, 'list', async () => ({
-    data: active
-      ? [
-          {
-            id: 'sub_1',
-            status: 'active',
-            items: { data: [{ price: { id: 'price_pro' }, current_period_end: 2000000000 }] },
-          },
-        ]
-      : [],
-  }));
-  mock.method(api.prices, 'retrieve', async (id) => ({
-    id,
-    currency: 'usd',
-    unit_amount: 500,
-    active: true,
-    type: 'one_time',
-    recurring: null,
-  }));
-  mock.method(api.checkout.sessions, 'list', async () => ({ data: [] }));
-  mock.method(api.checkout.sessions, 'create', async (data) => {
-    assert.equal(data.mode, 'payment');
-    assert.equal(data.customer, 'cus_fixture');
-    assert.deepEqual(data.line_items, [{ price: 'price_once', quantity: 1 }]);
-    return { url: 'checkout' };
-  });
-  mock.method(api.billingPortal.sessions, 'create', async () => ({ url: 'portal' }));
-  const mod = require.cache[require.resolve('stripe')];
-  const original = mod.exports;
-  mod.exports = function () {
-    return api;
+  const price = { type: 'one_time_price', currency: 'USD', price: 500 };
+  const payment = {
+    payment_id: 'pay_once',
+    checkout_session_id: 'cks_once',
+    status: 'succeeded',
+    product_cart: [{ product_id: 'pdt_once', quantity: 1 }],
+    total_amount: 530,
+    tax: 30,
+    currency: 'USD',
   };
-  const billing = require('../src/controller/billingController');
-  mod.exports = original;
-  const req = { user: { _id: 'member', stripeCustomer: 'cus_fixture' } };
-  const res = {
-    json: (x) => x,
-    sendStatus: (code) => code,
-    status: (code) => {
-      throw Error(String(code));
-    },
-  };
-  assert.equal((await billing.createCheckoutSession(req, res)).url, 'checkout');
-  assert.equal(updates.length, 0);
-  active = true;
-  assert.equal((await billing.createCheckoutSession(req, res)).url, 'portal');
-  const payload = JSON.stringify({
-    type: 'customer.subscription.updated',
-    data: { object: { customer: 'cus_fixture' } },
+  let checkout;
+  const dbFetch = global.fetch;
+  t.mock.method(global, 'fetch', async (url, options) => {
+    if (String(url).startsWith('https://api.cloudflare.com/')) return dbFetch(url, options);
+    assert.equal(new URL(url).origin, 'https://test.dodopayments.com');
+    switch (new URL(url).pathname) {
+      case '/products/pdt_once':
+        return Response.json({ price });
+      case '/checkouts':
+        checkout = JSON.parse(options.body);
+        return Response.json({ session_id: 'cks_once', checkout_url: 'https://checkout.example.org/' });
+      case '/payments/pay_once':
+        return Response.json(payment);
+      default:
+        throw new Error('Unexpected Dodo request');
+    }
   });
-  const headers = { 'stripe-signature': 'invalid' };
-  const event = { headers, body: Buffer.from(payload) };
-  assert.equal(await billing.webhook(event, res), 400);
-  assert.equal(updates.length, 0);
-  headers['stripe-signature'] = api.webhooks.generateTestHeaderString({
-    payload,
-    secret: process.env.STRIPE_WEBHOOK_SECRET,
-  });
-  assert.equal(await billing.webhook(event, res), 200);
-  assert.equal(updates[0].tier, 'pro');
-  active = false;
-  assert.equal(await billing.webhook(event, res), 200);
-  assert.equal(updates[1].tier, 'free');
+  const res = { status: (s) => ({ json: () => s }), json: (data) => data, sendStatus: (s) => s };
+  const buy = (effectiveTier = 'free') => billing.createCheckoutSession({ user, effectiveTier }, res);
+  assert.equal(await buy('pro'), 409);
+  price.price = 100;
+  assert.equal(await buy(), 503);
+  price.price = 500;
+  assert.equal((await buy()).url, 'https://checkout.example.org/');
+  assert.deepEqual(checkout.product_cart, payment.product_cart);
+  assert.equal(checkout.customer.email, user.email);
+  assert.equal(checkout.return_url, 'https://example.org/?billing=return');
 
-  const grants = mock.method(User, 'recordOrder', async () => {});
-  const revoked = mock.method(User, 'revoke', async () => {});
-  const session = {
-    mode: 'payment',
-    status: 'complete',
-    payment_status: 'paid',
-    currency: 'usd',
-    amount_total: 500,
-    client_reference_id: 'member',
-    customer: 'cus_fixture',
-    payment_intent: { id: 'pi_one', status: 'succeeded', latest_charge: { paid: true } },
-    line_items: { data: [{ quantity: 1, price: { id: 'price_once' } }] },
+  const send = (type, valid = true, data = {}) => {
+    const body = JSON.stringify({ type, data: { payment_id: payment.payment_id, ...data } });
+    const now = new Date();
+    const headers = {
+      'webhook-id': 'msg_fixture',
+      'webhook-timestamp': String(Math.floor(now.getTime() / 1000)),
+      'webhook-signature': valid ? new Webhook(key).sign('msg_fixture', now, body) : 'bad',
+    };
+    return billing.webhook({ headers, body: Buffer.from(body) }, res);
   };
-  mock.method(api.checkout.sessions, 'retrieve', async () => session);
-  async function signed(type, object) {
-    const payload = JSON.stringify({ type, data: { object } });
-    const signature = api.webhooks.generateTestHeaderString({
-      payload,
-      secret: process.env.STRIPE_WEBHOOK_SECRET,
-    });
-    assert.equal(
-      await billing.webhook({ headers: { 'stripe-signature': signature }, body: Buffer.from(payload) }, res),
-      200,
-    );
+  const tier = async () => (await User.findById(user._id)).subscription.tier;
+  assert.equal(await send('payment.succeeded', false), 400);
+  for (const change of [
+    { total_amount: 1 },
+    { currency: 'EUR' },
+    { status: 'failed' },
+    { checkout_session_id: 'unknown' },
+    { product_cart: [{ product_id: 'pdt_other', quantity: 1 }] },
+  ]) {
+    const original = { ...payment };
+    Object.assign(payment, change);
+    assert.equal(await send('payment.succeeded'), 200);
+    assert.equal(await tier(), 'free');
+    Object.assign(payment, original);
   }
-  const checkout = { mode: 'payment', id: 'cs_1', metadata: { plan: 'price_once' } };
-  session.amount_total = 400;
-  await signed('checkout.session.completed', checkout);
-  assert.equal(grants.mock.callCount(), 0);
-  session.amount_total = 500;
-  await signed('checkout.session.completed', checkout);
-  assert.deepEqual(grants.mock.calls[0].arguments, ['pi_one', 'member', 'cus_fixture', true]);
-  await signed('charge.refunded', { payment_intent: 'pi_one', refunded: true });
-  assert.deepEqual(revoked.mock.calls[0].arguments, ['pi_one']);
+  assert.equal(await send('payment.succeeded'), 200);
+  assert.equal(await send('payment.succeeded'), 200);
+  assert.equal(sql.prepare('SELECT count(*) AS n FROM tilzo_orders').get().n, 1);
+  assert.equal(await tier(), 'pro');
+  assert.equal(await send('refund.succeeded', true, { is_partial: true }), 200);
+  assert.equal(await tier(), 'pro');
+  assert.equal(await send('refund.succeeded', true, { is_partial: false }), 200);
+  assert.equal(await send('payment.succeeded'), 200);
+  assert.equal(await tier(), 'free');
+  payment.payment_id = 'pay_dispute';
+  assert.equal(await send('dispute.opened'), 200);
+  assert.ok(sql.prepare("SELECT 1 FROM tilzo_reversals WHERE payment='pay_dispute'").get());
 });

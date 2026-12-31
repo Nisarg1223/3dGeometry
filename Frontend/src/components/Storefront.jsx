@@ -70,7 +70,7 @@ export function Spotlight() {
 
 export function Reviews({ user, reviews, reload }) {
   const [status, say] = useState('');
-  const canReview = user?.subscription?.provider === 'stripe-lifetime';
+  const canReview = user?.subscription?.provider === 'lifetime';
   async function save(data) {
     try {
       await sendReview(data);

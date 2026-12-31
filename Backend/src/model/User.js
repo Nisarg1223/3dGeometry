@@ -8,7 +8,7 @@ async function first(sql, params) {
     ...row,
     favorites: JSON.parse(row.favorites),
     subscription: row.lifetime
-      ? { tier: 'pro', status: 'active', provider: 'stripe-lifetime' }
+      ? { tier: 'pro', status: 'active', provider: 'lifetime' }
       : JSON.parse(row.subscription),
   };
 }
@@ -53,25 +53,20 @@ exports.toggle = (id, slug) =>
     [slug, slug, slug, id],
   );
 
-exports.claimCustomer = (id, customer) =>
-  first('UPDATE tilzo_users SET stripeCustomer=coalesce(stripeCustomer,?) WHERE _id=? RETURNING *', [
-    customer,
-    id,
+exports.saveCheckout = (session, user, product) =>
+  query('INSERT INTO tilzo_dodo_checkouts(sessionId,userId,productId) VALUES (?,?,?)', [
+    session,
+    user,
+    product,
   ]);
 
-exports.setSubscription = (customer, subscriptionId, subscription) =>
-  query("UPDATE tilzo_users SET stripeSubscription=nullif(?,''),subscription=? WHERE stripeCustomer=?", [
-    subscriptionId || '',
-    JSON.stringify(subscription),
-    customer,
-  ]);
-
-exports.recordOrder = async (payment, id, customer, active) => {
-  await query(
+// Only a session created by this server can authorize a purchase. Retries cannot
+// reassign an order or undo an earlier reversal.
+exports.recordOrder = (payment, session, product) =>
+  query(
     `INSERT INTO tilzo_orders(payment,userId,active,purchased)
- SELECT ?, _id, ?, datetime('now') FROM tilzo_users WHERE _id=? AND stripeCustomer=?
- ON CONFLICT(payment) DO UPDATE SET active=min(tilzo_orders.active,excluded.active)`,
-    [payment, Number(active), id, customer],
+     SELECT ?,userId,1,datetime('now') FROM tilzo_dodo_checkouts WHERE sessionId=? AND productId=?
+     ON CONFLICT(payment) DO NOTHING`,
+    [payment, session, product],
   );
-};
 exports.revoke = (payment) => query('INSERT OR IGNORE INTO tilzo_reversals(payment) VALUES(?)', [payment]);

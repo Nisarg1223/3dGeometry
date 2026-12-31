@@ -28,7 +28,7 @@ exports.store = async (_, res) => {
   res.json({ popular: popular.map((r) => r.template), reviews });
 };
 exports.review = async (req, res) => {
-  if (req.user.subscription.provider !== 'stripe-lifetime') return res.sendStatus(403);
+  if (req.user.subscription.provider !== 'lifetime') return res.sendStatus(403);
   const { alias, stars, body } = req.body || {};
   if (
     typeof alias !== 'string' ||

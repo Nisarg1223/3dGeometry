@@ -5,7 +5,6 @@ const fs = require('node:fs');
 const path = require('node:path');
 const app = require('../src/app');
 const { getEffectiveTier } = require('../src/middleware/authMiddleware');
-const { reconcile } = require('../src/controller/billingController');
 let server, url, token, user;
 async function call(path, payload, auth = token) {
   return fetch(url + path, {
@@ -32,7 +31,7 @@ before(async (t) => {
   };
 });
 after(() => server.close());
-test('checkout does not charge without Stripe settings', async () => {
+test('checkout does not charge without Dodo settings', async () => {
   assert.equal((await call('/billing/checkout', {}, null)).status, 401);
   assert.equal((await call('/billing/checkout', {})).status, 503);
   assert.equal((await call('/billing/webhook', {})).status, 503);
@@ -43,41 +42,6 @@ test('expired and canceled accounts lose access', () => {
     { tier: 'pro', status: 'active', expiresAt: new Date(0) },
   ])
     assert.equal(getEffectiveTier({ subscription }), 'free');
-});
-test('reconciliation follows current Stripe subscriptions for the configured price only', async () => {
-  process.env.STRIPE_PRICE_ID = 'price_studio';
-  let saved;
-  const store = {
-    setSubscription: (customer, id, subscription) => {
-      assert.equal(customer, 'cus_1');
-      saved = { subscription };
-    },
-  };
-  const api = {
-    subscriptions: {
-      list: async ({ customer, status }) => {
-        assert.equal(customer, 'cus_1');
-        assert.equal(status, 'active');
-        return {
-          data: [
-            {
-              id: 'sub_1',
-              items: {
-                data: [
-                  { price: { id: 'price_studio' }, current_period_end: Math.floor(Date.now() / 1000) + 500 },
-                ],
-              },
-            },
-          ],
-        };
-      },
-    },
-  };
-  await reconcile(api, 'cus_1', store);
-  assert.equal(getEffectiveTier(saved), 'pro');
-  process.env.STRIPE_PRICE_ID = 'other';
-  await reconcile(api, 'cus_1', store);
-  assert.equal(getEffectiveTier(saved), 'free');
 });
 test(
   'free downloads and API-side source protection',
@@ -125,11 +89,11 @@ test('verified customer feedback, counts and out-of-order payment reversal', asy
     });
   const store = async () => (await call('/store')).json();
   assert.equal((await review()).status, 403);
-  await User.claimCustomer(id, 'cus_test');
-  await User.recordOrder('pi_test', id, 'wrong', true);
+  await User.saveCheckout('cks_test', id, 'pdt_test');
+  await User.recordOrder('pay_test', 'cks_test', 'wrong');
   assert.equal((await review()).status, 403);
-  await User.recordOrder('pi_test', id, 'cus_test', true);
-  await User.recordOrder('pi_test', id, 'cus_test', true);
+  await User.recordOrder('pay_test', 'cks_test', 'pdt_test');
+  await User.recordOrder('pay_test', 'cks_test', 'pdt_test');
   assert.equal((await review()).status, 200);
   assert.deepEqual((await store()).reviews, [{ alias: 'Fixture', stars: 3, body: 'Test review only.' }]);
   if (fs.existsSync(path.join(__dirname, '../private-exports/manifest.json'))) {
@@ -137,9 +101,9 @@ test('verified customer feedback, counts and out-of-order payment reversal', asy
     assert.equal((await call('/events', { id: 'phono', action: 'purchase' })).status, 400);
     assert.deepEqual((await store()).popular, ['phono']);
   }
-  await User.revoke('pi_test');
-  await User.revoke('pi_second');
-  await User.recordOrder('pi_second', id, 'cus_test', true);
+  await User.revoke('pay_test');
+  await User.revoke('pay_second');
+  await User.recordOrder('pay_second', 'cks_test', 'pdt_test');
   assert.equal((await review()).status, 403);
   assert.deepEqual((await store()).reviews, []);
 });
