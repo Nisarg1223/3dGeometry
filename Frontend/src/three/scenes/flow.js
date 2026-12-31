@@ -23,12 +23,6 @@ void main(){
 }`;
 
 const STYLES = {
-  silk: `vec3 col = bg;
-    for (float i = 0.0; i < 7.0; i++) {
-      float y = p.y + (i - 3.0) * 0.17 + 0.16 * fbm(vec2(p.x * detail - t * 0.25 + i * 4.0, i));
-      float k = pow(fbm(vec2(p.x * 2.0 - t * 0.4 + i, y * 9.0)), 3.5) * 2.0;
-      col += mix(a, b, step(0.5, hash(vec2(i, 3.0)))) * k * (exp(-abs(y) * 16.0) * 1.3 + 0.012 / (abs(y) + 0.006));
-    } return col;`,
   aurora: `vec3 col = bg;
     for (float i = 0.0; i < 4.0; i++) {
       float x = p.x * detail + fbm(vec2(p.y * 1.5, t * 0.15 + i)) * 1.6 + i * 1.7;
