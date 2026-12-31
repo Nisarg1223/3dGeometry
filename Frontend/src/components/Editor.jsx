@@ -18,6 +18,7 @@ const LABELS = {
   forgotUrl: 'Password reset URL',
   socialUrls: 'Provider URLs (comma separated)',
   navUrls: 'Navigation URLs (comma separated)',
+  email: 'Contact email',
   title: 'Section headline',
   notes: 'Three descriptions (separate with |)',
   contact: 'Footer action',
@@ -510,7 +511,7 @@ export default function Editor({ template, studio, pro }) {
           {!page && tab === 'text' && template.layout !== 'auth' && (
             <p className="hint">You can also hold the text in the preview and drag it.</p>
           )}
-          {tab === 'scene' && template.layout !== 'hero' && <p className="hint">Drag the object in the preview to rotate it.</p>}
+          {tab === 'scene' && !['hero','media'].includes(template.layout) && <p className="hint">Drag the object in the preview to rotate it.</p>}
         </div>
         <div className="panel-foot">
           <button type="button" onClick={undo} disabled={!past.length}>

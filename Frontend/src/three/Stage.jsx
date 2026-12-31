@@ -32,8 +32,9 @@ export default function Stage({ id, values, buildKey, progress }) {
   useEffect(() => {
     const el = host.current;
     const flow = FLOW_SCENES.includes(id);
+    const product = live.current.explode != null;
     const renderer = new THREE.WebGLRenderer({ antialias: !flow });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, flow ? 1.25 : 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, flow || product ? 1.25 : 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     el.appendChild(renderer.domElement);
 
@@ -70,6 +71,7 @@ export default function Stage({ id, values, buildKey, progress }) {
     };
     const move = (e) => {
       if (!drag.active) return;
+      lastStaticFrame = null;
       drag.x += (e.clientX - drag.px) * 0.008;
       drag.y = THREE.MathUtils.clamp(drag.y + (e.clientY - drag.py) * 0.005, -0.8, 0.8);
       drag.px = e.clientX;
@@ -114,25 +116,26 @@ export default function Stage({ id, values, buildKey, progress }) {
       last = now;
       const v = live.current;
       // A reduced-motion shader only needs repainting on edits and resize.
-      if (flow && still && lastStaticFrame === v) return;
+      if ((flow || product) && still && lastStaticFrame === v) return;
       lastStaticFrame = still ? v : null;
       if (!still) time += dt * v.speed;
       if (current) {
         const narrow = camera.aspect < 0.9;
         const fraction = progress.current;
         const motion = still ? 0 : fraction;
-        current.root.position.set(
-          narrow ? 0 : v.posX,
-          v.posY + (v.explode == null ? -motion * 0.32 : 0.5),
-          v.explode == null ? motion * 0.6 : 0,
-        );
-        current.root.scale.setScalar(v.scale * (narrow ? Math.max(camera.aspect, 0.55) : 1));
-        current.root.rotation.set(
-          drag.y + motion * 0.18,
-          drag.x + motion * (v.explode == null ? 1.65 : 0.38),
-          0,
-        );
-        current.update?.(time, v.explode == null ? v : { ...v, explode: v.explode * fraction }, motion);
+        if (product) {
+          const phase = Math.min(1, motion * 1.2);
+          const fit = Math.min(1, camera.aspect * 1.05);
+          current.root.position.set(v.posX, v.posY, Math.sin(phase * Math.PI) * 0.55);
+          current.root.scale.setScalar(v.scale * fit * (1.18 - phase * 0.2));
+          current.root.rotation.set(drag.y, drag.x, 0);
+          current.update?.(time, { ...v, explode: v.explode * (still ? 0.88 : 0.54 + 0.55 * phase) }, phase);
+        } else {
+          current.root.position.set(narrow ? 0 : v.posX, v.posY - motion * 0.32, motion * 0.6);
+          current.root.scale.setScalar(v.scale * (narrow ? Math.max(camera.aspect, 0.55) : 1));
+          current.root.rotation.set(drag.y + motion * 0.18, drag.x + motion * 1.65, 0);
+          current.update?.(time, v, motion);
+        }
       }
       composer.render();
     });

@@ -13,6 +13,9 @@ export function savedValues(t) {
   try { saved = JSON.parse(localStorage.getItem(`geokit_template_${t.id}`)) ?? {}; } catch { /* use defaults */ }
   if (t.layout === 'hero' && !Object.hasOwn(saved, 'notes')) saved = heroEdits(t.id, saved);
   if (t.layout === 'framed' && saved.body === 'Slide to take it apart.') delete saved.body;
+  if (t.previous && !Object.hasOwn(saved,'notes')) {
+    saved = Object.fromEntries(Object.entries(saved).filter(([key,value])=>t.previous[key]!==value));
+  }
   return { ...defaultsFor(t), ...(t.layout === "launch" ? launchOverrides(t.id, saved) : saved) };
 }
 
@@ -67,6 +70,8 @@ function descriptionFor(t, values) {
     'Page text:', ...Object.keys(t.text).map((k) => `- ${k}: ${v[k]}`),
     '3D scene settings:', ...t.controls.map((c) => `- ${c.label}: ${v[c.key]}`),
     'Text position and motion:', ...TEXT_CONTROLS.flatMap(([, list]) => list).map((c) => `- ${c.label}: ${v[c.key]}`),
+    t.layout === 'framed' ? 'Pin a draggable 3D model alongside three scrolling chapters. Separate its parts along their assembly axis and finish with a contact footer.' :
+    t.layout === 'media' ? 'Animate a draggable '+t.id+' gallery, link the menu to three editable work samples and add a contact footer.' :
     t.layout === 'hero' ? t.composition + '. Animate the shader and illustration on scroll. Link navigation to three descriptions, then end with a contact footer.' : 'Let the visitor drag to rotate the 3D object, and respect reduced-motion preferences.',
   ].join('\n');
 }
